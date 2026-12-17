@@ -1,0 +1,17 @@
+# build output
+build/
+dist*/
+installer/
+*.spec
+__pycache__/
+*.pyc
+
+# licensed legacy fonts (not redistributable)
+FM-Fonts/
+
+# oracle test dumps and scratch scripts
+tools/oracle_*.json
+tools/bad.json
+tools/tests.json
+tools/tab.py
+tools/tab2.py
