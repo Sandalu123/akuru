@@ -73,28 +73,22 @@ PLAIN = {"ා": "d", "ැ": "e", "ෑ": "E", "ි": "s", "ී": "S", "ු": "q",
 CONS = set(BASE)
 SIGNS_ALL = set(PLAIN) | {"ෙ", "ේ", "ෛ", "ො", "ෝ", "ෞ"}
 
+_SUFFIX = {"ෙ": "", "ේ": "", "ෛ": "", "ො": "d", "ෝ": "da", "ෞ": "!"}
+
 def _sign(C, base, sign, mark, mod, overrides, ra):
-    """legacy text for consonant C (glyph `base`) with optional rakar/yansaya `mark` and vowel sign."""
+    """legacy text for consonant C (glyph `base`) with optional rakar/yansaya `mark` and vowel sign.
+    The prefix vowel (kombuva) always goes in front of the whole ZWJ cluster."""
     if sign == "":
         return base + mark
     if sign == "\u0dca":
         return HALF.get(C, base + "a")
-    if sign in "ෙේෛොෝෞ":
-        if mod == "":                     # plain consonant
-            if sign == "ෙ": return "f" + base
-            if sign == "ේ": return "f" + (HALF[C] if C in HALF and HALF[C] != base and not ra else base + "a")
-            if sign == "ෛ": return "ff" + base
-            return "f" + base + {"ො": "d", "ෝ": "da", "ෞ": "!"}[sign]
-        if ra or mod == "Y":              # quirky placement: consonant, f, mark
-            if sign == "ේ" and not ra: return base + "f" + mark + "a"
-            if sign == "ෞ" and not ra: return base + "f" + mark + "!"
-            if ra:
-                return base + "f" + mark + {"ෙ": "", "ේ": "a", "ෛ": "", "ො": "d", "ෝ": "da", "ෞ": "!"}[sign]
-            return "f" + base + mark + {"ෙ": "", "ෛ": "", "ො": "d", "ෝ": "da", "ෞ": "!"}[sign]
-        # rakaransaya
+    if sign in _SUFFIX:
+        pre = "ff" if sign == "ෛ" else "f"
         if sign == "ේ":
-            return "f" + ((HALF[C] + mark) if C in RAKA_E_MERGE else (base + mark + "a"))
-        return ("ff" if sign == "ෛ" else "f") + base + mark + {"ෙ": "", "ෛ": "", "ො": "d", "ෝ": "da", "ෞ": "!"}[sign]
+            if C in HALF and HALF[C] != BASE[C] and mod != "Y":
+                return pre + HALF[C] + mark          # single glyph consonant+hal, e.g. f + ¾ for රේ
+            return pre + base + mark + "a"
+        return pre + base + mark + _SUFFIX[sign]
     code = PLAIN.get(sign, "")
     if mod == "" and (C + sign) in PRE:
         return PRE[C + sign]
@@ -110,7 +104,12 @@ def to_legacy(u: str, overrides=None) -> str:
         # ligatures
         hit = next((k for k in LIGATURES if u.startswith(k, i)), None)
         if hit:
-            out.append(LIGATURES[hit]); i += len(hit); continue
+            i += len(hit)
+            lig = LIGATURES[hit]
+            if hit == "ක්‍ෂ" and i < n and u[i] in SIGNS_ALL:
+                lig = _sign("ක", lig, u[i], "", "R", ov, False)   # prefix vowels wrap the ligature
+                i += 1
+            out.append(lig); continue
         if ch in CONS:
             start, C, base = i, ch, BASE[ch]
             i += 1
