@@ -19,3 +19,11 @@ Switch with the tray menu or the shortcut (default `Ctrl+Alt+Space`). Modes can 
 
 ## Build
 `build.bat` (needs Python, `pystray`, `pillow`, `pyinstaller`; Inno Setup 6 for the installer).
+
+## Help, About, icons
+Tray menu -> **Help (key map)** shows the phonetic key map (checked against the engine by
+`tools/check_keymap.py`), **About** shows the version and license. Options -> **Icons** lets you set
+your own main icon and one per mode.
+
+## License
+MIT - see [LICENSE](LICENSE).
