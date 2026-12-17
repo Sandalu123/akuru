@@ -1,4 +1,4 @@
-﻿import ctypes, json, os, sys, threading, ctypes.wintypes as wt
+import ctypes, json, os, sys, threading, ctypes.wintypes as wt
 import tkinter as tk
 from tkinter import ttk, messagebox
 import pystray
@@ -307,7 +307,7 @@ def options_dialog(*_):
             if sum(v.get() for v in mv.values()) < 2:
                 messagebox.showwarning("Sinhala Typer", "Keep at least two modes enabled so you can switch.", parent=r); return
             rules = {}
-            for ev, mvv, cv in rows:
+            for ev, mvv, cv, _w in rows:
                 exe = ev.get().strip().lower()
                 if exe:
                     rules[exe] = {"mode": mvv.get(), "classes": [c.strip() for c in cv.get().split(",") if c.strip()]}
@@ -327,16 +327,20 @@ def options_dialog(*_):
             ttk.Label(grid, text=t, foreground="gray").grid(row=0, column=c, sticky="w", padx=3)
         rows = []
         def add_row(exe="", mode="unicode", classes=""):
-            n = len(rows) + 1
+            n = max([w[0].grid_info()["row"] for _a, _b, _c, w in rows], default=0) + 1
             ev, mvv, cv = tk.StringVar(value=exe), tk.StringVar(value=mode), tk.StringVar(value=classes)
-            ttk.Entry(grid, textvariable=ev, width=16).grid(row=n, column=0, padx=3, pady=1)
-            ttk.Combobox(grid, textvariable=mvv, values=("unicode", "legacy"), state="readonly", width=9).grid(row=n, column=1, padx=3)
-            ttk.Entry(grid, textvariable=cv, width=22).grid(row=n, column=2, padx=3)
-            rows.append((ev, mvv, cv))
+            e1 = ttk.Entry(grid, textvariable=ev, width=16); e1.grid(row=n, column=0, padx=3, pady=1)
+            c1 = ttk.Combobox(grid, textvariable=mvv, values=("unicode", "legacy"), state="readonly", width=9); c1.grid(row=n, column=1, padx=3)
+            e2 = ttk.Entry(grid, textvariable=cv, width=22); e2.grid(row=n, column=2, padx=3)
+            item = (ev, mvv, cv, (e1, c1, e2))
+            def remove():
+                for w in item[3] + (x,): w.destroy()
+                rows.remove(item)
+            x = ttk.Button(grid, text="Remove", width=8, command=remove); x.grid(row=n, column=3, padx=3)
+            rows.append(item)
         for e, ru in cfg["smart_rules"].items():
             add_row(e, ru.get("mode", "unicode"), ",".join(ru.get("classes", [])))
-        add_row() if not rows else None
-        info = tk.StringVar(value="Programs not listed stay in English. Clear the exe box to delete a rule.")
+        info = tk.StringVar(value="Programs not listed stay in English. Use Remove to delete a rule.")
         ttk.Label(sf, textvariable=info, foreground="gray").pack(anchor="w", padx=6)
         bar = ttk.Frame(sf); bar.pack(anchor="w", padx=6, pady=4)
         ttk.Button(bar, text="Add program", command=lambda: add_row()).pack(side="left")
