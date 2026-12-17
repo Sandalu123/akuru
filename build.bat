@@ -3,6 +3,7 @@ cd /d %~dp0
 python -m pip install pystray pillow pyinstaller
 python tools\make_icon.py
 python tools\check_keymap.py || exit /b 1
+python tools\test_legacy.py || exit /b 1
 python -m PyInstaller --noconsole --onefile --name SinhalaTyper --icon assets\app.ico --add-data "LICENSE;." --paths src src\app.py
 if exist "%ProgramFiles(x86)%\Inno Setup 6\ISCC.exe" "%ProgramFiles(x86)%\Inno Setup 6\ISCC.exe" installer.iss
 if exist "%LOCALAPPDATA%\Programs\Inno Setup 6\ISCC.exe" "%LOCALAPPDATA%\Programs\Inno Setup 6\ISCC.exe" installer.iss
