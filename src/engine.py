@@ -142,3 +142,69 @@ def to_legacy(u: str, overrides=None) -> str:
         out.append(ov.get(ch, VOWELS.get(ch, ch)))
         i += 1
     return "".join(out)
+
+
+# ---------------------------------------------------------------------------------------------
+# Whole-document Unicode -> legacy conversion (used by the converter window)
+# ---------------------------------------------------------------------------------------------
+import re
+
+def _cp(c): return bytes([c]).decode("cp1252")
+
+# In FM fonts the ASCII punctuation keys show Sinhala letters; these are the glyph codes that draw real punctuation.
+LEGACY_PUNCT = {",": _cp(0x22), ".": _cp(0x27), ":": _cp(0x28), ";": _cp(0xA6), "(": _cp(0x5E), ")": _cp(0x26),
+                "?": _cp(0x40), "!": _cp(0xE6), "'": "z", "/": _cp(0x24), "%": _cp(0x5D), "*": _cp(0x29),
+                "=": _cp(0x7D), "{": _cp(0x99), "}": _cp(0x9A), "+": _cp(0xAC), '"': "—"}
+
+WRAP_OPEN, WRAP_CLOSE = "$*$", "$*$"
+_ENGLISH_WORD = re.compile(r"[A-Za-z][A-Za-z0-9]*(?:['’\-][A-Za-z0-9]+)*")
+_PAIRS = {"(": ")", "[": "]", "{": "}"}
+_SINHALA = re.compile("[඀-෿]")
+
+def _matching_close(text, i):
+    """index of the bracket closing text[i], or -1 (brackets of any kind must nest properly)"""
+    stack = []
+    for j in range(i, len(text)):
+        ch = text[j]
+        if ch in _PAIRS:
+            stack.append(_PAIRS[ch])
+        elif ch in _PAIRS.values():
+            if not stack or stack.pop() != ch:
+                return -1
+            if not stack:
+                return j
+    return -1
+
+def convert_document(text, wrap_english=True, overrides=None):
+    """Convert Unicode Sinhala text to legacy (FM) text.
+    English words are wrapped:  cat -> $*$cat$*$ ; cat dog -> $*$cat$*$ $*$dog$*$.
+    A bracketed group that holds English (and no Sinhala) is one English unit: (cat dog) -> $*$(cat dog)$*$."""
+    out, buf = [], []
+
+    def flush():
+        if buf:
+            out.append(to_legacy("".join(buf), overrides)); buf.clear()
+
+    def english(s):
+        flush()
+        out.append(WRAP_OPEN + s + WRAP_CLOSE if wrap_english else s)
+
+    i, n = 0, len(text)
+    while i < n:
+        ch = text[i]
+        if wrap_english and ch in _PAIRS:
+            j = _matching_close(text, i)
+            if j > 0:
+                group = text[i:j + 1]
+                if re.search("[A-Za-z]", group) and not _SINHALA.search(group):
+                    english(group); i = j + 1; continue
+        m = _ENGLISH_WORD.match(text, i) if ch.isascii() and ch.isalpha() else None
+        if m:
+            english(m.group()); i = m.end(); continue
+        if ch in LEGACY_PUNCT:
+            flush(); out.append(LEGACY_PUNCT[ch])
+        else:
+            buf.append(ch)
+        i += 1
+    flush()
+    return "".join(out)

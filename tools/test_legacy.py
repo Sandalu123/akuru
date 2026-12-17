@@ -15,7 +15,22 @@ UNICODE_CASES = [
     ("ක්‍යේ", "flHa"),                          # kombuva in front of the cluster
     ("ක්ෂේ", "lafIa"),
 ]
+DOC_CASES = [   # converter window: English words wrapped in $*$ ... $*$
+    ("cat", "$*$cat$*$"),
+    ("(cat)", "$*$(cat)$*$"),
+    ("cat dog", "$*$cat$*$ $*$dog$*$"),
+    ("(cat dog)", "$*$(cat dog)$*$"),
+    ("(cat (dog))", "$*$(cat (dog))$*$"),
+    ("අම්මා cat", "w\xefud $*$cat$*$"),
+    ("(අම්මා)", "^w\xefud&"),                   # bracket around Sinhala is not English
+    ("(cat අම්මා)", "^$*$cat$*$ w\xefud&"),       # mixed: only the word is wrapped
+    ("cat.", "$*$cat$*$'"),
+]
 bad = 0
+for src, want in DOC_CASES:
+    got = engine.convert_document(src)
+    if got != want: bad += 1; print("FAIL doc", ascii(src), ascii(got), "want", ascii(want))
+assert engine.convert_document("cat dog", wrap_english=False) == "cat dog"
 for src, want in CASES:
     got = engine.to_legacy(engine.transliterate(src))
     if got != want: bad += 1; print("FAIL", src, ascii(got), "want", ascii(want))

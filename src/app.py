@@ -3,7 +3,7 @@ import tkinter as tk
 from tkinter import ttk, messagebox
 import pystray
 from PIL import Image, ImageDraw, ImageFont
-import engine, icons, helpdlg
+import engine, icons, helpdlg, convdlg
 from tkinter import filedialog
 from PIL import ImageTk
 VERSION = "1.0.0"
@@ -150,11 +150,7 @@ def effective_mode():
 
 MAGIC = 0x53494E48
 
-def _cp(c): return bytes([c]).decode("cp1252")
-# In FM fonts the ASCII punctuation keys show Sinhala letters; map to the glyph codes that draw real punctuation.
-PUNCT = {",": _cp(0x22), ".": _cp(0x27), ":": _cp(0x28), ";": _cp(0xA6), "(": _cp(0x5E), ")": _cp(0x26),
-         "?": _cp(0x40), "!": _cp(0xE6), "'": "z", "/": _cp(0x24), "%": _cp(0x5D), "*": _cp(0x29),
-         "=": _cp(0x7D), "{": _cp(0x99), "}": _cp(0x9A), "+": _cp(0xAC), '"': "\u2014"}
+PUNCT = engine.LEGACY_PUNCT   # ASCII punctuation -> glyph codes that draw real punctuation in FM fonts
 
 def typed_char(vk, scan):
     st = (ctypes.c_ubyte * 256)()
@@ -415,6 +411,9 @@ def set_autostart(on):
 def show_help(*_):
     helpdlg.open_help(cfg["hotkey"], main_image)
 
+def show_converter(*_):
+    convdlg.open_converter(main_image, lambda: legacy_table, lambda: cfg.get("legacy_font", "FM Abhaya"))
+
 def show_about(*_):
     helpdlg.open_about(VERSION, main_image)
 
@@ -432,6 +431,7 @@ def main():
     threading.Thread(target=hook_thread, daemon=True).start()
     menu = pystray.Menu(mk("unicode"), mk("legacy"), mk("smart"), mk("off"), pystray.Menu.SEPARATOR,
                         pystray.MenuItem("Options...", options_dialog),
+                        pystray.MenuItem("Unicode → Legacy converter...", show_converter),
                         pystray.MenuItem("Help (key map)", show_help),
                         pystray.MenuItem("About", show_about),
                         pystray.MenuItem("Exit", quit_app))
