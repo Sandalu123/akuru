@@ -9,9 +9,13 @@ DefaultGroupName=Sinhala Typer
 OutputDir=installer
 OutputBaseFilename=SinhalaTyper-Setup
 Compression=lzma
+SetupIconFile=assets\app.ico
+LicenseFile=LICENSE
+UninstallDisplayIcon={app}\SinhalaTyper.exe
 PrivilegesRequired=lowest
 [Files]
 Source: "{#SrcExe}"; DestDir: "{app}"
+Source: "LICENSE"; DestDir: "{app}"
 [Icons]
 Name: "{group}\Sinhala Typer"; Filename: "{app}\SinhalaTyper.exe"
 Name: "{autostartmenu}\Sinhala Typer"; Filename: "{app}\SinhalaTyper.exe"
