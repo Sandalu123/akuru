@@ -3,14 +3,17 @@ import tkinter as tk
 from tkinter import ttk, messagebox
 import pystray
 from PIL import Image, ImageDraw, ImageFont
-import engine
+import engine, icons, helpdlg
+from tkinter import filedialog
+from PIL import ImageTk
+VERSION = "1.0.0"
 
 APP = "SinhalaTyper"
 CFG_DIR = os.path.join(os.environ.get("APPDATA", "."), APP)
 CFG = os.path.join(CFG_DIR, "settings.json")
 LEGACY_FILE = os.path.join(CFG_DIR, "legacy_map.json")
 DEFAULTS = {"mode": "unicode", "hotkey": "ctrl+alt+space", "start_mode": "unicode",
-            "autostart": False, "notify": True, "legacy_font": "FM Abhaya",
+            "autostart": False, "legacy_font": "FM Abhaya", "icons": {},
             "modes": {"unicode": True, "legacy": True, "smart": True, "off": True},
             # exe -> which Sinhala mode to use on the page, and the focused-window classes that count as "the page"
             # (empty list = anything that is not a plain input box)
@@ -171,14 +174,11 @@ def out_text(roman):
     u = engine.transliterate(roman)
     return engine.to_legacy(u, legacy_table) if eff == "legacy" else u
 
-def set_mode(m, notify=True):
+def set_mode(m, _unused=None):
     global buf, shown
     buf = shown = ""
     cfg["mode"] = m
     refresh_icon()
-    if notify and cfg["notify"] and icon:
-        try: icon.notify(LABEL[m], "Sinhala Typer")
-        except Exception: pass
 
 def cycle():
     on = enabled()
@@ -250,18 +250,20 @@ def hook_thread():
 
 # ---------------- tray ----------------
 icon = None
+def load_custom(kind):
+    path = cfg.get("icons", {}).get(kind)
+    if path and os.path.exists(path):
+        try:
+            return Image.open(path).convert("RGBA").resize((64, 64), Image.LANCZOS)
+        except Exception:
+            pass
+    return None
+
 def make_image(mode):
-    col = {"unicode": (30, 90, 200), "legacy": (30, 140, 70), "smart": (130, 60, 170), "off": (110, 110, 110)}[mode]
-    txt = {"unicode": "සි", "legacy": "ල", "smart": "ස්", "off": "EN"}[mode]
-    im = Image.new("RGBA", (64, 64), (0, 0, 0, 0))
-    d = ImageDraw.Draw(im)
-    d.rounded_rectangle((2, 2, 62, 62), 12, fill=col)
-    try:
-        f = ImageFont.truetype("Nirmala.ttc", 34 if mode != "off" else 28)
-    except Exception:
-        f = ImageFont.load_default()
-    d.text((32, 32), txt, font=f, fill="white", anchor="mm")
-    return im
+    return load_custom(mode) or icons.default_icon(mode)
+
+def main_image():
+    return load_custom("main") or icons.default_icon("main")
 
 def refresh_icon():
     if icon:
@@ -277,14 +279,21 @@ def options_dialog(*_):
     def run():
         global dlg_open
         r = tk.Tk(); r.title("Sinhala Typer – Options"); r.resizable(False, False)
-        f = ttk.Frame(r, padding=14); f.pack()
+        try:
+            r._ico = ImageTk.PhotoImage(main_image().resize((32, 32))); r.iconphoto(True, r._ico)
+        except Exception:
+            pass
+        nb = ttk.Notebook(r); nb.pack(padx=10, pady=(10, 0))
+        gen = ttk.Frame(nb, padding=14); nb.add(gen, text="General")
+        mod = ttk.Frame(nb, padding=14); nb.add(mod, text="Modes & Smart")
+        ico = ttk.Frame(nb, padding=14); nb.add(ico, text="Icons")
         hk = tk.StringVar(value=cfg["hotkey"]); sm = tk.StringVar(value=cfg["start_mode"])
-        au = tk.BooleanVar(value=cfg["autostart"]); nt = tk.BooleanVar(value=cfg["notify"])
-        lf = tk.StringVar(value=cfg["legacy_font"])
+        au = tk.BooleanVar(value=cfg["autostart"]); lf = tk.StringVar(value=cfg["legacy_font"])
         mv = {m: tk.BooleanVar(value=cfg["modes"].get(m, True)) for m in MODES}
-        ttk.Label(f, text="Switch-mode shortcut (cycles through the enabled modes):").grid(row=0, column=0, columnspan=2, sticky="w")
-        e = ttk.Entry(f, textvariable=hk, width=28, state="readonly"); e.grid(row=1, column=0, sticky="w", pady=4)
-        ttk.Label(f, text="click, then press the new combination", foreground="gray").grid(row=1, column=1, padx=8)
+        # ---- General
+        ttk.Label(gen, text="Switch-mode shortcut (cycles through the enabled modes):").grid(row=0, column=0, columnspan=2, sticky="w")
+        e = ttk.Entry(gen, textvariable=hk, width=28, state="readonly"); e.grid(row=1, column=0, sticky="w", pady=4)
+        ttk.Label(gen, text="click, then press the new combination", foreground="gray").grid(row=1, column=1, padx=8)
         def cap(ev):
             ks = ev.keysym.lower()
             if ks in ("control_l", "control_r", "shift_l", "shift_r", "alt_l", "alt_r", "win_l", "win_r"): return "break"
@@ -296,32 +305,21 @@ def options_dialog(*_):
             parts.append("space" if ks == "space" else ks)
             hk.set("+".join(parts)); return "break"
         e.bind("<KeyPress>", cap)
-        ttk.Label(f, text="Startup mode:").grid(row=2, column=0, sticky="w", pady=(8, 0))
-        ttk.Combobox(f, textvariable=sm, values=MODES, state="readonly", width=12).grid(row=2, column=1, sticky="w", pady=(8, 0))
-        ttk.Label(f, text="Legacy font name (set this in your app):").grid(row=3, column=0, sticky="w", pady=(8, 0))
-        ttk.Entry(f, textvariable=lf, width=16).grid(row=3, column=1, sticky="w", pady=(8, 0))
-        ttk.Checkbutton(f, text="Start with Windows", variable=au).grid(row=4, column=0, sticky="w", pady=(8, 0))
-        ttk.Checkbutton(f, text="Show notification when mode changes", variable=nt).grid(row=5, column=0, sticky="w")
-        ttk.Label(f, text="Custom legacy map: %s" % LEGACY_FILE, foreground="gray").grid(row=6, column=0, columnspan=2, sticky="w", pady=(8, 0))
-        def ok():
-            if sum(v.get() for v in mv.values()) < 2:
-                messagebox.showwarning("Sinhala Typer", "Keep at least two modes enabled so you can switch.", parent=r); return
-            rules = {}
-            for ev, mvv, cv, _w in rows:
-                exe = ev.get().strip().lower()
-                if exe:
-                    rules[exe] = {"mode": mvv.get(), "classes": [c.strip() for c in cv.get().split(",") if c.strip()]}
-            cfg["smart_rules"] = rules
-            cfg["modes"] = {m: v.get() for m, v in mv.items()}
-            if cfg["mode"] not in enabled(): set_mode(enabled()[0], False)
-            if sm.get() not in enabled(): sm.set(enabled()[0])
-            cfg.update(hotkey=hk.get(), start_mode=sm.get(), autostart=au.get(), notify=nt.get(), legacy_font=lf.get())
-            save(); set_autostart(cfg["autostart"]); r.destroy()
-        mf = ttk.LabelFrame(f, text="Modes in the switch cycle / tray menu"); mf.grid(row=7, column=0, columnspan=2, sticky="we", pady=(10, 0))
+        ttk.Label(gen, text="Startup mode:").grid(row=2, column=0, sticky="w", pady=(10, 0))
+        ttk.Combobox(gen, textvariable=sm, values=MODES, state="readonly", width=12).grid(row=2, column=1, sticky="w", pady=(10, 0))
+        ttk.Label(gen, text="Legacy font name (set this in your app):").grid(row=3, column=0, sticky="w", pady=(10, 0))
+        ttk.Entry(gen, textvariable=lf, width=16).grid(row=3, column=1, sticky="w", pady=(10, 0))
+        ttk.Checkbutton(gen, text="Start with Windows", variable=au).grid(row=4, column=0, sticky="w", pady=(10, 0))
+        ttk.Label(gen, text="Custom legacy map: %s" % LEGACY_FILE, foreground="gray").grid(row=5, column=0, columnspan=2, sticky="w", pady=(10, 0))
+        bar0 = ttk.Frame(gen); bar0.grid(row=6, column=0, columnspan=2, sticky="w", pady=(14, 0))
+        ttk.Button(bar0, text="Help (key map)", command=show_help).pack(side="left")
+        ttk.Button(bar0, text="About / License", command=show_about).pack(side="left", padx=8)
+        # ---- Modes & Smart
+        mf = ttk.LabelFrame(mod, text="Modes in the switch cycle / tray menu"); mf.pack(fill="x")
         for m in MODES:
             ttk.Checkbutton(mf, text=LABEL[m], variable=mv[m]).pack(anchor="w", padx=8)
-        sf = ttk.LabelFrame(f, text="Smart mode: what to type on the page of each program")
-        sf.grid(row=8, column=0, columnspan=2, sticky="we", pady=(10, 0))
+        sf = ttk.LabelFrame(mod, text="Smart mode: what to type on the page of each program")
+        sf.pack(fill="x", pady=(10, 0))
         grid = ttk.Frame(sf); grid.pack(padx=6, pady=4)
         for c, t in enumerate(("Program (exe)", "Typing mode", "Page window classes (optional)")):
             ttk.Label(grid, text=t, foreground="gray").grid(row=0, column=c, sticky="w", padx=3)
@@ -338,8 +336,8 @@ def options_dialog(*_):
                 rows.remove(item)
             x = ttk.Button(grid, text="Remove", width=8, command=remove); x.grid(row=n, column=3, padx=3)
             rows.append(item)
-        for e, ru in cfg["smart_rules"].items():
-            add_row(e, ru.get("mode", "unicode"), ",".join(ru.get("classes", [])))
+        for e_, ru in cfg["smart_rules"].items():
+            add_row(e_, ru.get("mode", "unicode"), ",".join(ru.get("classes", [])))
         info = tk.StringVar(value="Programs not listed stay in English. Use Remove to delete a rule.")
         ttk.Label(sf, textvariable=info, foreground="gray").pack(anchor="w", padx=6)
         bar = ttk.Frame(sf); bar.pack(anchor="w", padx=6, pady=4)
@@ -353,7 +351,52 @@ def options_dialog(*_):
                 info.set("Added: %s  (window class %s)" % (exe or "?", cls or "?"))
             r.after(4000, later)
         ttk.Button(bar, text="Detect focused program (4 s)", command=ident).pack(side="left", padx=6)
-        b = ttk.Frame(f); b.grid(row=9, column=0, columnspan=2, pady=(12, 0), sticky="e")
+        # ---- Icons
+        ttk.Label(ico, text="Pick your own image (PNG / ICO / JPG) for the app and for each mode.\nThe tray icon changes with the mode; the main icon is used on dialog windows.",
+                  foreground="gray").grid(row=0, column=0, columnspan=4, sticky="w", pady=(0, 8))
+        ipaths = {}; previews = {}
+        names = {"main": "Main icon", **{m: LABEL[m].split(" (")[0] for m in MODES}}
+        def preview(kind):
+            custom = None
+            p = ipaths[kind].get()
+            if p and os.path.exists(p):
+                try: custom = Image.open(p).convert("RGBA").resize((32, 32), Image.LANCZOS)
+                except Exception: pass
+            img = custom or icons.default_icon(kind, 32)
+            previews[kind] = ImageTk.PhotoImage(img)
+            plabels[kind].configure(image=previews[kind])
+        plabels = {}
+        for n, kind in enumerate(["main"] + MODES):
+            ipaths[kind] = tk.StringVar(value=cfg.get("icons", {}).get(kind, ""))
+            ttk.Label(ico, text=names[kind], width=18).grid(row=n + 1, column=0, sticky="w", pady=3)
+            plabels[kind] = tk.Label(ico); plabels[kind].grid(row=n + 1, column=1, padx=6)
+            ttk.Entry(ico, textvariable=ipaths[kind], width=34, state="readonly").grid(row=n + 1, column=2, padx=4)
+            def browse(k=kind):
+                p = filedialog.askopenfilename(parent=r, title="Choose icon", filetypes=[("Images", "*.png *.ico *.jpg *.jpeg *.bmp")])
+                if p: ipaths[k].set(p); preview(k)
+            def reset(k=kind):
+                ipaths[k].set(""); preview(k)
+            bt = ttk.Frame(ico); bt.grid(row=n + 1, column=3)
+            ttk.Button(bt, text="Browse...", command=browse).pack(side="left")
+            ttk.Button(bt, text="Reset", command=reset).pack(side="left", padx=4)
+            preview(kind)
+        # ---- buttons
+        def ok():
+            if sum(v.get() for v in mv.values()) < 2:
+                messagebox.showwarning("Sinhala Typer", "Keep at least two modes enabled so you can switch.", parent=r); return
+            rules = {}
+            for ev, mvv, cv, _w in rows:
+                exe = ev.get().strip().lower()
+                if exe:
+                    rules[exe] = {"mode": mvv.get(), "classes": [c.strip() for c in cv.get().split(",") if c.strip()]}
+            cfg["smart_rules"] = rules
+            cfg["modes"] = {m: v.get() for m, v in mv.items()}
+            cfg["icons"] = {k: v.get() for k, v in ipaths.items() if v.get()}
+            if cfg["mode"] not in enabled(): set_mode(enabled()[0])
+            if sm.get() not in enabled(): sm.set(enabled()[0])
+            cfg.update(hotkey=hk.get(), start_mode=sm.get(), autostart=au.get(), legacy_font=lf.get())
+            save(); set_autostart(cfg["autostart"]); refresh_icon(); r.destroy()
+        b = ttk.Frame(r); b.pack(pady=10, anchor="e", padx=12)
         ttk.Button(b, text="Save", command=ok).pack(side="left", padx=4)
         ttk.Button(b, text="Cancel", command=r.destroy).pack(side="left")
         r.mainloop(); dlg_open = False
@@ -369,6 +412,12 @@ def set_autostart(on):
         try: winreg.DeleteValue(k, APP)
         except FileNotFoundError: pass
 
+def show_help(*_):
+    helpdlg.open_help(cfg["hotkey"], main_image)
+
+def show_about(*_):
+    helpdlg.open_about(VERSION, main_image)
+
 def quit_app(ic, *_):
     ic.stop(); os._exit(0)
 
@@ -383,6 +432,8 @@ def main():
     threading.Thread(target=hook_thread, daemon=True).start()
     menu = pystray.Menu(mk("unicode"), mk("legacy"), mk("smart"), mk("off"), pystray.Menu.SEPARATOR,
                         pystray.MenuItem("Options...", options_dialog),
+                        pystray.MenuItem("Help (key map)", show_help),
+                        pystray.MenuItem("About", show_about),
                         pystray.MenuItem("Exit", quit_app))
     icon = pystray.Icon(APP, make_image(cfg["mode"]), "Sinhala Typer – " + LABEL[cfg["mode"]], menu)
     icon.run()
