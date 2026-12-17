@@ -27,3 +27,9 @@ your own main icon and one per mode.
 
 ## License
 MIT - see [LICENSE](LICENSE).
+
+## Unicode -> Legacy converter
+Tray menu -> **Unicode → Legacy converter...** converts pasted Unicode Sinhala to FM legacy text.
+English words are wrapped so they can be found and restyled afterwards: `cat` -> `$*$cat$*$`,
+`cat dog` -> `$*$cat$*$ $*$dog$*$`, `(cat dog)` -> `$*$(cat dog)$*$` (bracketed English is one unit).
+Untick the box to convert without wrapping. Logic: `engine.convert_document`.
