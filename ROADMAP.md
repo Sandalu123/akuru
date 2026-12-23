@@ -1,7 +1,7 @@
 # Roadmap
 
 Planned features, grouped into releases. Versions follow [Semantic Versioning](https://semver.org/):
-new features bump the minor number, fixes bump the patch number. Current release: **1.4.0**.
+new features bump the minor number, fixes bump the patch number. Current release: **1.5.0**.
 Update this file as items ship, and record what shipped in [CHANGELOG.md](CHANGELOG.md).
 
 Effort: S = a day or less, M = a few days, L = a week or more.
@@ -28,7 +28,7 @@ Effort: S = a day or less, M = a few days, L = a week or more.
 | Fix-last-word hotkey | M | Re-convert the last word if it came out wrong (switch variant or mode) |
 | Key-map overlay for beginners | S | Small floating pane showing the keys for the letters being typed |
 
-## v1.5.0 - More layouts and polish
+## v1.5.0 - More layouts and polish (shipped)
 | Feature | Effort | Notes |
 |---|---|---|
 | Alternative key schemes | L | Wijesekara and other phonetic variants, selectable in Options |

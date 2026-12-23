@@ -3,7 +3,8 @@ import tkinter as tk
 from tkinter import ttk
 import os
 from tkinter import filedialog, messagebox
-import engine, reverse, files
+import engine, reverse, files, theme
+from i18n import tr
 from helpdlg import _window
 
 def build_converter(r, get_overrides, get_font):
@@ -13,13 +14,13 @@ def build_converter(r, get_overrides, get_font):
         way = tk.StringVar(value=files.TO_LEGACY)
         dirbar = ttk.Frame(r, padding=(10, 10, 10, 0)); dirbar.pack(fill="x")
         for value, text in ((files.TO_LEGACY, "Unicode → Legacy"), (files.TO_UNICODE, "Legacy → Unicode")):
-            ttk.Radiobutton(dirbar, text=text, value=value, variable=way, command=lambda: switch()).pack(side="left", padx=(0, 14))
-        ttk.Button(dirbar, text="Convert folder...", command=lambda: batch(True)).pack(side="right")
-        ttk.Button(dirbar, text="Convert files...", command=lambda: batch(False)).pack(side="right", padx=6)
+            ttk.Radiobutton(dirbar, text=tr(text), value=value, variable=way, command=lambda: switch()).pack(side="left", padx=(0, 14))
+        ttk.Button(dirbar, text=tr("Convert folder..."), command=lambda: batch(True)).pack(side="right")
+        ttk.Button(dirbar, text=tr("Convert files..."), command=lambda: batch(False)).pack(side="right", padx=6)
         top = ttk.Frame(r, padding=(10, 10, 10, 0)); top.pack(fill="x")
-        head1 = ttk.Label(top, text="Unicode Sinhala text", font=("Segoe UI", 10, "bold")); head1.pack(side="left")
-        ttk.Button(top, text="Paste", command=lambda: paste()).pack(side="right")
-        ttk.Button(top, text="Clear", command=lambda: clear()).pack(side="right", padx=6)
+        head1 = ttk.Label(top, text=tr("Unicode Sinhala text"), font=("Segoe UI", 10, "bold")); head1.pack(side="left")
+        ttk.Button(top, text=tr("Paste"), command=lambda: paste()).pack(side="right")
+        ttk.Button(top, text=tr("Clear"), command=lambda: clear()).pack(side="right", padx=6)
 
         f1 = ttk.Frame(r, padding=10); f1.pack(fill="both", expand=True)
         src = tk.Text(f1, height=10, wrap="word", font=("Nirmala UI", 12), undo=True)
@@ -31,16 +32,16 @@ def build_converter(r, get_overrides, get_font):
                         variable=wrap, command=lambda: convert()); cb.pack(side="left")
 
         mid = ttk.Frame(r, padding=(10, 10, 10, 0)); mid.pack(fill="x")
-        head2 = ttk.Label(mid, text="Legacy font text", font=("Segoe UI", 10, "bold")); head2.pack(side="left")
-        status = ttk.Label(mid, foreground="#2e7d32"); status.pack(side="right")
-        ttk.Button(mid, text="Copy result", command=lambda: copy()).pack(side="right", padx=(0, 10))
+        head2 = ttk.Label(mid, text=tr("Legacy font text"), font=("Segoe UI", 10, "bold")); head2.pack(side="left")
+        status = ttk.Label(mid, foreground="#66bb6a" if theme.is_dark() else "#2e7d32"); status.pack(side="right")
+        ttk.Button(mid, text=tr("Copy result"), command=lambda: copy()).pack(side="right", padx=(0, 10))
 
         f2 = ttk.Frame(r, padding=10); f2.pack(fill="both", expand=True)
         dst = tk.Text(f2, height=10, wrap="word", font=(get_font(), 14))
         s2 = ttk.Scrollbar(f2, command=dst.yview); dst.config(yscrollcommand=s2.set)
         s2.pack(side="right", fill="y"); dst.pack(side="left", fill="both", expand=True)
         ttk.Label(r, text="Paste the result into an app that uses the matching FM font. Text shows as plain Latin "
-                          "characters unless that font is installed.", foreground="#666").pack(padx=10, pady=(0, 8), anchor="w")
+                          "characters unless that font is installed.", foreground=theme.colors()["muted"]).pack(padx=10, pady=(0, 8), anchor="w")
 
         def convert(*_):
             text = src.get("1.0", "end-1c")
@@ -50,8 +51,8 @@ def build_converter(r, get_overrides, get_font):
             status.config(text="")
         def switch():
             legacy = way.get() == files.TO_LEGACY
-            head1.config(text="Unicode Sinhala text" if legacy else "Legacy font text")
-            head2.config(text="Legacy font text" if legacy else "Unicode Sinhala text")
+            head1.config(text=tr("Unicode Sinhala text" if legacy else "Legacy font text"))
+            head2.config(text=tr("Legacy font text" if legacy else "Unicode Sinhala text"))
             src.config(font=("Nirmala UI", 12) if legacy else (get_font(), 14))
             dst.config(font=(get_font(), 14) if legacy else ("Nirmala UI", 12))
             cb.state(["!disabled" if legacy else "disabled"])
@@ -79,7 +80,7 @@ def build_converter(r, get_overrides, get_font):
             messagebox.showinfo("Akuru", msg, parent=r)
         def copy():
             r.clipboard_clear(); r.clipboard_append(dst.get("1.0", "end-1c")); r.update()
-            status.config(text="Copied")
+            status.config(text=tr("Copied"))
         def paste():
             try: src.delete("1.0", "end"); src.insert("1.0", r.clipboard_get())
             except tk.TclError: pass

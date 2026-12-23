@@ -45,6 +45,16 @@ def conv_fill(r):
 t, b = caps["converter"]; window(t, b, "converter.png", conv_fill)
 t, b = caps["about"]; window(t, b, "about.png")
 
+import theme, tutorial
+tutorial._window = helpdlg._window
+tutorial.open_tutorial("ctrl+alt+space", "si", img)
+theme.mode = "dark"
+t, b = caps["tutorial"]
+def build_dark(r):
+    theme.apply(r); b(r)
+window(t, build_dark, "tutorial-dark-sinhala.png")
+theme.mode = "light"
+
 # ---- one typing pattern, two outputs
 FONT = os.path.join(ROOT, "FM-Fonts", "FM-Abhaya.TTF")
 if os.path.exists(FONT):
@@ -65,7 +75,7 @@ else:
 
 # ---- Options window: modes + Smart-mode per-program rules (default settings, not the user's)
 import app
-app.cfg = copy.deepcopy(app.DEFAULTS)
+app.cfg = copy.deepcopy(app.DEFAULTS); app.theme.mode = "light"; app.i18n.lang = "en"
 class _T:
     def __init__(self, target, daemon=None): self.t = target
     def start(self): self.t()

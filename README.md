@@ -26,6 +26,8 @@ Akuru is a lightweight Windows tray app for typing Sinhala anywhere. Type phonet
 - **Word suggestions** (optional) - pick the whole word with `Tab`; Akuru learns the words you use, on your PC only.
 - **Fix the last word** - `Ctrl+Alt+Z` flips it between Unicode, legacy and the English letters you typed.
 - **Key hints** (optional) - beginners see which vowel keys make which letters as they type.
+- **Two layouts** - phonetic (Singlish) or Wijesekara.
+- **Sinhala or English interface**, **dark mode** and a first-run **tutorial**.
 - **Customizable** - set your own icons per mode and choose which modes are enabled.
 
 ## Screenshots
@@ -34,6 +36,10 @@ Akuru is a lightweight Windows tray app for typing Sinhala anywhere. Type phonet
 | ![Converter](docs/screenshots/converter.png) | ![Key map](docs/screenshots/help-keymap.png) |
 
 ![About](docs/screenshots/about.png)
+
+| Tutorial in Sinhala, dark mode |
+|---|
+| ![Tutorial](docs/screenshots/tutorial-dark-sinhala.png) |
 
 ## Install
 Download `Akuru-Setup-X.Y.Z.exe` from the [Releases](../../releases) page and run it (no admin rights needed).
@@ -57,6 +63,7 @@ Switch with the tray menu or the shortcut (default `Ctrl+Alt+Space`). Modes can 
 - `src/overlay.py` - mode badge and other pop-ups that never take focus
 - `src/reverse.py`, `src/files.py` - legacy -> Unicode and file conversion
 - `src/suggest.py` - word suggestions and key hints
+- `src/theme.py`, `src/i18n.py`, `src/tutorial.py` - appearance, translations, first-run lesson
 - `src/updates.py`, `src/winclip.py` - update check and clipboard access
 - `tools/screenshots.py` - regenerates `docs/screenshots/`
 - `tools/` - scripts used to verify the legacy output against helakuru.lk's converter
@@ -80,6 +87,13 @@ your own main icon and one per mode.
 
 ## License
 Apache License 2.0 - see [LICENSE](LICENSE).
+
+## Layout, language and appearance
+Options -> General:
+- **Keyboard layout** - `phonetic` (default) or `wijesekara`. The Wijesekara mapping is derived from the FM font key
+  positions; keys that need AltGr are not covered. In legacy mode your keys pass straight to the FM font.
+- **Appearance** - `system`, `light` or `dark`.
+- **Language** - `en` or `si`. Reopen windows after changing it. Help and About are in English.
 
 ## Suggestions and key hints
 Turn them on from the tray menu or Options. In the list, `Tab` takes the first word, `Ctrl+2`...`Ctrl+5` the others

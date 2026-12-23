@@ -85,5 +85,22 @@ app.suggest.forget()
 check("forget", os.path.exists(app.WORDS_FILE), False)
 check("hint", app.suggest.hints("k").startswith("ක a"), True)
 
+app.cfg["layout"] = "wijesekara"; app.set_mode("unicode")
+for keys, want_text in (("wïud", None), ("wuauD", None), ("ud,d", "මාලා"), ("flda", "කෝ"), (";a", "ත්")):
+    if want_text:
+        check("wijesekara " + keys, app.reverse.typed(keys), want_text)
+check("kombuva waiting", app.reverse.typed("f"), "\u0dd9")
+fresh()
+app.typed_char = lambda vk, scan: chr(vk).lower()
+for ch in "UD":
+    key(ord(ch))
+check("wijesekara typing", "".join(typed), "මා")
+app.cfg["layout"] = "phonetic"
+
+app.i18n.lang = "si"
+check("translated", app.tr("Exit"), "පිටවන්න")
+check("untranslated falls back", app.tr("zzz"), "zzz")
+app.i18n.lang = "en"
+
 print("app tests:", "OK" if not fails else "%d failed" % fails)
 sys.exit(1 if fails else 0)

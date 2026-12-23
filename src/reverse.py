@@ -25,6 +25,12 @@ def _build():
             add(u + sign)
     for u in ("ං", "ඃ"):
         add(u, engine.PLAIN[u])
+    # the way the same letters are typed by hand: consonant key, then the vowel keys
+    from legacy_data import BASE
+    for c, key in BASE.items():
+        add(c + engine.HAL, key + "a")
+        for sign, code in engine.PLAIN.items():
+            add(c + sign, key + code)
     for plain, code in engine.LEGACY_PUNCT.items():
         table.setdefault(code, plain)
     return table
@@ -44,6 +50,15 @@ def _segment(s):
         else:
             out.append(s[i]); i += 1
     return "".join(out)
+
+def typed(keys):
+    """Unicode for keys typed on the FM / Wijesekara layout (no $*$ handling)."""
+    global _table, _max
+    if _table is None:
+        _table = _build(); _max = max(map(len, _table))
+    out = _segment(keys)
+    # a vowel key still waiting for its consonant
+    return out.replace("f", "\u0dd9") if keys.endswith("f") else out
 
 def to_unicode(text):
     """Text inside $*$ ... $*$ is English and is passed through without the markers."""

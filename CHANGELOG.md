@@ -7,6 +7,14 @@ Add entries under **Unreleased** as you work. `python tools/bump_version.py <pat
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-23
+
+### Added
+- Wijesekara keyboard layout (Options -> Keyboard layout), following the FM font key positions. Keys that need AltGr are not covered.
+- Dark mode: follows Windows, or choose light or dark in Options.
+- Sinhala interface for the tray menu, Options, converter and tutorial (Help and About are still in English).
+- A short tutorial on the first run, also available from the tray menu.
+
 ## [1.4.0] - 2026-12-23
 
 ### Added

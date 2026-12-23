@@ -3,7 +3,8 @@ import tkinter as tk
 from tkinter import ttk, messagebox
 import pystray
 from PIL import Image, ImageDraw, ImageFont
-import engine, icons, helpdlg, convdlg, overlay, updates, winclip, reverse, suggest
+import engine, icons, helpdlg, convdlg, overlay, updates, winclip, reverse, suggest, theme, i18n, tutorial
+from i18n import tr
 import time, webbrowser
 from tkinter import filedialog
 from PIL import ImageTk
@@ -27,7 +28,8 @@ DEFAULTS = {"mode": "unicode", "hotkey": "ctrl+alt+space", "start_mode": "unicod
             "smart_rules": {"winword.exe": {"mode": "unicode", "classes": ["_WwG"]},
                             "coreldrw.exe": {"mode": "legacy", "classes": []}},
             "show_indicator": True, "check_updates": True, "clip_hotkey": "ctrl+alt+v", "clip_back_hotkey": "ctrl+alt+u",
-            "remember_per_app": False, "suggestions": False, "key_hints": False, "fix_hotkey": "ctrl+alt+z", "app_modes": {}}
+            "remember_per_app": False, "suggestions": False, "key_hints": False, "fix_hotkey": "ctrl+alt+z",
+            "layout": "phonetic", "theme": "system", "language": "en", "tutorial_seen": False, "app_modes": {}}
 MODES = ["unicode", "legacy", "smart", "off"]
 LABEL = {"unicode": "Sinhala Unicode", "legacy": "Sinhala Legacy font", "smart": "Smart (Word / CorelDRAW page only)",
          "off": "English (off)"}
@@ -48,6 +50,7 @@ cfg = load()
 cfg["modes"] = {**DEFAULTS["modes"], **cfg.get("modes", {})}
 WORDS_FILE = os.path.join(CFG_DIR, "words.json")
 suggest.load(WORDS_FILE)
+theme.mode, i18n.lang = cfg["theme"], cfg["language"]
 def enabled():
     return [m for m in MODES if cfg["modes"].get(m, True)] or ["off"]
 cfg["mode"] = cfg["start_mode"] if cfg["start_mode"] in enabled() else enabled()[0]
@@ -177,8 +180,13 @@ shown = ""      # what we've emitted for it
 last_hwnd = 0
 
 eff = "off"
+def to_uni(typed_keys):
+    if cfg["layout"] == "wijesekara":
+        return reverse.typed(typed_keys)
+    return engine.transliterate(typed_keys)
+
 def out_text(roman):
-    u = engine.transliterate(roman)
+    u = to_uni(roman)
     return engine.to_legacy(u, legacy_table) if eff == "legacy" else u
 
 last_app = ""   # last real program in the foreground (not the taskbar or ourselves)
@@ -274,7 +282,7 @@ def render(roman, form, mode):
     """form 0: as typed; 1: the other Sinhala output; 2: the plain English letters."""
     if form == 2:
         return roman
-    u = engine.transliterate(roman)
+    u = to_uni(roman)
     legacy = (mode == "legacy") != (form == 1)
     return engine.to_legacy(u, legacy_table) if legacy else u
 
@@ -293,9 +301,9 @@ def reset_word():
 
 def update_panel():
     global candidates
-    candidates = suggest.lookup(engine.transliterate(buf)) if cfg["suggestions"] else []
+    candidates = suggest.lookup(to_uni(buf)) if cfg["suggestions"] else []
     lines = ["%s  %s" % ("Tab" if i == 0 else "Ctrl+%d" % (i + 1), w) for i, w in enumerate(candidates)]
-    hint = suggest.hints(buf) if cfg["key_hints"] else ""
+    hint = suggest.hints(buf) if cfg["key_hints"] and cfg["layout"] == "phonetic" else ""
     if hint:
         lines.append(hint)
     if cfg["suggestions"] or cfg["key_hints"]:
@@ -343,7 +351,7 @@ def end_word(vk):
     global buf, shown, last_word
     if buf:
         if cfg["suggestions"]:
-            suggest.learn(engine.transliterate(buf))
+            suggest.learn(to_uni(buf))
         last_word = (buf, shown, " ", 0, last_hwnd) if vk == 0x20 else None
     else:
         last_word = None
@@ -357,6 +365,16 @@ def mouse_hook(nCode, wParam, lParam):
     return user32.CallNextHookEx(None, nCode, wParam, lParam)
 
 _mouseproc = HOOKPROC(mouse_hook)
+
+def layout_char(vk, scan, shift):
+    """The character this key adds to the current word, or "" if it ends the word."""
+    if cfg["layout"] == "wijesekara":
+        ch = typed_char(vk, scan)
+        return ch if ch and ch.isascii() and ch.isprintable() and ch != " " and not ch.isdigit() else ""
+    if not 0x41 <= vk <= 0x5A:
+        return ""
+    caps = user32.GetKeyState(0x14) & 1
+    return chr(vk) if bool(shift) != bool(caps) else chr(vk).lower()
 
 def hook(nCode, wParam, lParam):
     global buf, shown, last_hwnd
@@ -399,10 +417,9 @@ def hook(nCode, wParam, lParam):
                 return 1
             if ctrl or alt or down(0x5B) or down(0x5C):
                 reset_word()
-            elif 0x41 <= vk <= 0x5A:
-                caps = user32.GetKeyState(0x14) & 1
-                ch = chr(vk)
-                ch = ch if (bool(shift) != bool(caps)) else ch.lower()
+            elif cfg["layout"] == "wijesekara" and eff == "legacy":
+                return user32.CallNextHookEx(None, nCode, wParam, lParam)   # FM fonts already are this layout
+            elif (ch := layout_char(vk, k.scan, shift)):
                 buf += ch
                 new = out_text(buf)
                 c = common(shown, new)
@@ -453,7 +470,7 @@ def main_image():
 def refresh_icon():
     if icon:
         icon.icon = make_image(cfg["mode"])
-        icon.title = "Akuru – " + LABEL[cfg["mode"]]
+        icon.title = "Akuru – " + tr(LABEL[cfg["mode"]])
         icon.update_menu()
 
 dlg_open = False
@@ -463,24 +480,25 @@ def options_dialog(*_):
     dlg_open = True
     def run():
         global dlg_open
-        r = tk.Tk(); r.title("Akuru – Options"); r.resizable(False, False)
+        r = tk.Tk(); r.title("Akuru – " + tr("Options...").rstrip(".")); r.resizable(False, False)
+        theme.apply(r)
         try:
             r._ico = ImageTk.PhotoImage(main_image().resize((32, 32))); r.iconphoto(True, r._ico)
         except Exception:
             pass
         nb = ttk.Notebook(r); nb.pack(padx=10, pady=(10, 0))
-        gen = ttk.Frame(nb, padding=14); nb.add(gen, text="General")
-        mod = ttk.Frame(nb, padding=14); nb.add(mod, text="Modes & Smart")
-        ico = ttk.Frame(nb, padding=14); nb.add(ico, text="Icons")
+        gen = ttk.Frame(nb, padding=14); nb.add(gen, text=tr("General"))
+        mod = ttk.Frame(nb, padding=14); nb.add(mod, text=tr("Modes & Smart"))
+        ico = ttk.Frame(nb, padding=14); nb.add(ico, text=tr("Icons"))
         hk = tk.StringVar(value=cfg["hotkey"]); sm = tk.StringVar(value=cfg["start_mode"])
         au = tk.BooleanVar(value=cfg["autostart"]); cb2 = tk.StringVar(value=cfg["clip_back_hotkey"]); fx = tk.StringVar(value=cfg["fix_hotkey"]); sg = tk.BooleanVar(value=cfg["suggestions"]); kh = tk.BooleanVar(value=cfg["key_hints"]); lf = tk.StringVar(value=cfg["legacy_font"])
         mv = {m: tk.BooleanVar(value=cfg["modes"].get(m, True)) for m in MODES}
         si = tk.BooleanVar(value=cfg["show_indicator"]); cu = tk.BooleanVar(value=cfg["check_updates"])
         rp = tk.BooleanVar(value=cfg["remember_per_app"]); ck = tk.StringVar(value=cfg["clip_hotkey"])
         # ---- General
-        ttk.Label(gen, text="Switch-mode shortcut (cycles through the enabled modes):").grid(row=0, column=0, columnspan=2, sticky="w")
+        ttk.Label(gen, text=tr("Switch-mode shortcut (cycles through the enabled modes):")).grid(row=0, column=0, columnspan=2, sticky="w")
         e = ttk.Entry(gen, textvariable=hk, width=28, state="readonly"); e.grid(row=1, column=0, sticky="w", pady=4)
-        ttk.Label(gen, text="click, then press the new combination", foreground="gray").grid(row=1, column=1, padx=8)
+        ttk.Label(gen, text=tr("click, then press the new combination"), foreground="gray").grid(row=1, column=1, padx=8)
         def cap(ev):
             ks = ev.keysym.lower()
             if ks in ("control_l", "control_r", "shift_l", "shift_r", "alt_l", "alt_r", "win_l", "win_r"): return "break"
@@ -492,34 +510,40 @@ def options_dialog(*_):
             parts.append("space" if ks == "space" else ks)
             (ck if ev.widget is e2h else cb2 if ev.widget is e3h else fx if ev.widget is e4h else hk).set("+".join(parts)); return "break"
         e.bind("<KeyPress>", cap)
-        ttk.Label(gen, text="Startup mode:").grid(row=2, column=0, sticky="w", pady=(10, 0))
+        ttk.Label(gen, text=tr("Startup mode:")).grid(row=2, column=0, sticky="w", pady=(10, 0))
         ttk.Combobox(gen, textvariable=sm, values=MODES, state="readonly", width=12).grid(row=2, column=1, sticky="w", pady=(10, 0))
-        ttk.Label(gen, text="Legacy font name (set this in your app):").grid(row=3, column=0, sticky="w", pady=(10, 0))
+        ttk.Label(gen, text=tr("Legacy font name (set this in your app):")).grid(row=3, column=0, sticky="w", pady=(10, 0))
         ttk.Entry(gen, textvariable=lf, width=16).grid(row=3, column=1, sticky="w", pady=(10, 0))
-        ttk.Checkbutton(gen, text="Start with Windows", variable=au).grid(row=4, column=0, sticky="w", pady=(10, 0))
+        ttk.Checkbutton(gen, text=tr("Start with Windows"), variable=au).grid(row=4, column=0, sticky="w", pady=(10, 0))
         ttk.Label(gen, text="Custom legacy map: %s" % LEGACY_FILE, foreground="gray").grid(row=5, column=0, columnspan=2, sticky="w", pady=(10, 0))
-        ttk.Label(gen, text="Convert clipboard to legacy (shortcut):").grid(row=6, column=0, sticky="w", pady=(10, 0))
+        ttk.Label(gen, text=tr("Convert clipboard to legacy (shortcut):")).grid(row=6, column=0, sticky="w", pady=(10, 0))
         e2h = ttk.Entry(gen, textvariable=ck, width=16, state="readonly"); e2h.grid(row=6, column=1, sticky="w", pady=(10, 0))
         e2h.bind("<KeyPress>", cap)
-        ttk.Checkbutton(gen, text="Show the mode badge next to the text cursor", variable=si).grid(row=7, column=0, columnspan=2, sticky="w", pady=(10, 0))
-        ttk.Checkbutton(gen, text="Remember the mode for each program", variable=rp).grid(row=8, column=0, columnspan=2, sticky="w")
-        ttk.Checkbutton(gen, text="Check for updates when Akuru starts", variable=cu).grid(row=9, column=0, columnspan=2, sticky="w")
-        ttk.Label(gen, text="Convert clipboard back to Unicode:").grid(row=10, column=0, sticky="w", pady=(10, 0))
+        ttk.Checkbutton(gen, text=tr("Show the mode badge next to the text cursor"), variable=si).grid(row=7, column=0, columnspan=2, sticky="w", pady=(10, 0))
+        ttk.Checkbutton(gen, text=tr("Remember the mode for each program"), variable=rp).grid(row=8, column=0, columnspan=2, sticky="w")
+        ttk.Checkbutton(gen, text=tr("Check for updates when Akuru starts"), variable=cu).grid(row=9, column=0, columnspan=2, sticky="w")
+        ttk.Label(gen, text=tr("Convert clipboard back to Unicode:")).grid(row=10, column=0, sticky="w", pady=(10, 0))
         e3h = ttk.Entry(gen, textvariable=cb2, width=16, state="readonly"); e3h.grid(row=10, column=1, sticky="w", pady=(10, 0))
         e3h.bind("<KeyPress>", cap)
-        ttk.Label(gen, text="Fix the last word (shortcut):").grid(row=11, column=0, sticky="w", pady=(10, 0))
+        ttk.Label(gen, text=tr("Fix the last word (shortcut):")).grid(row=11, column=0, sticky="w", pady=(10, 0))
         e4h = ttk.Entry(gen, textvariable=fx, width=16, state="readonly"); e4h.grid(row=11, column=1, sticky="w", pady=(10, 0))
         e4h.bind("<KeyPress>", cap)
-        ttk.Checkbutton(gen, text="Suggest words while typing (learns your words, stored only on this PC)", variable=sg).grid(row=12, column=0, columnspan=2, sticky="w", pady=(10, 0))
-        ttk.Checkbutton(gen, text="Show key hints for beginners", variable=kh).grid(row=13, column=0, columnspan=2, sticky="w")
-        ttk.Button(gen, text="Forget learned words", command=suggest.forget).grid(row=14, column=0, sticky="w", pady=(4, 0))
-        bar0 = ttk.Frame(gen); bar0.grid(row=15, column=0, columnspan=2, sticky="w", pady=(14, 0))
-        ttk.Button(bar0, text="Help (key map)", command=show_help).pack(side="left")
+        ttk.Checkbutton(gen, text=tr("Suggest words while typing (learns your words, stored only on this PC)"), variable=sg).grid(row=12, column=0, columnspan=2, sticky="w", pady=(10, 0))
+        ttk.Checkbutton(gen, text=tr("Show key hints for beginners"), variable=kh).grid(row=13, column=0, columnspan=2, sticky="w")
+        ttk.Button(gen, text=tr("Forget learned words"), command=suggest.forget).grid(row=14, column=0, sticky="w", pady=(4, 0))
+        ly = tk.StringVar(value=cfg["layout"]); th = tk.StringVar(value=cfg["theme"]); la = tk.StringVar(value=cfg["language"])
+        for row, (label, var, values) in enumerate((("Keyboard layout:", ly, ("phonetic", "wijesekara")),
+                                                    ("Appearance:", th, ("system", "light", "dark")),
+                                                    ("Language:", la, ("en", "si"))), 15):
+            ttk.Label(gen, text=tr(label)).grid(row=row, column=0, sticky="w", pady=(6, 0))
+            ttk.Combobox(gen, textvariable=var, values=values, state="readonly", width=12).grid(row=row, column=1, sticky="w", pady=(6, 0))
+        bar0 = ttk.Frame(gen); bar0.grid(row=18, column=0, columnspan=2, sticky="w", pady=(14, 0))
+        ttk.Button(bar0, text=tr("Help (key map)"), command=show_help).pack(side="left")
         ttk.Button(bar0, text="About / License", command=show_about).pack(side="left", padx=8)
         # ---- Modes & Smart
         mf = ttk.LabelFrame(mod, text="Modes in the switch cycle / tray menu"); mf.pack(fill="x")
         for m in MODES:
-            ttk.Checkbutton(mf, text=LABEL[m], variable=mv[m]).pack(anchor="w", padx=8)
+            ttk.Checkbutton(mf, text=tr(LABEL[m]), variable=mv[m]).pack(anchor="w", padx=8)
         sf = ttk.LabelFrame(mod, text="Smart mode: what to type on the page of each program")
         sf.pack(fill="x", pady=(10, 0))
         grid = ttk.Frame(sf); grid.pack(padx=6, pady=4)
@@ -597,11 +621,12 @@ def options_dialog(*_):
             if cfg["mode"] not in enabled(): set_mode(enabled()[0])
             if sm.get() not in enabled(): sm.set(enabled()[0])
             cfg.update(hotkey=hk.get(), start_mode=sm.get(), autostart=au.get(), legacy_font=lf.get(),
-                       show_indicator=si.get(), check_updates=cu.get(), remember_per_app=rp.get(), clip_hotkey=ck.get(), clip_back_hotkey=cb2.get(), fix_hotkey=fx.get(), suggestions=sg.get(), key_hints=kh.get())
-            save(); set_autostart(cfg["autostart"]); refresh_icon(); r.destroy()
+                       show_indicator=si.get(), check_updates=cu.get(), remember_per_app=rp.get(), clip_hotkey=ck.get(), clip_back_hotkey=cb2.get(), fix_hotkey=fx.get(), layout=ly.get(), theme=th.get(), language=la.get(), suggestions=sg.get(), key_hints=kh.get())
+            theme.mode, i18n.lang = cfg["theme"], cfg["language"]
+            reset_word(); save(); set_autostart(cfg["autostart"]); refresh_icon(); r.destroy()
         b = ttk.Frame(r); b.pack(pady=10, anchor="e", padx=12)
-        ttk.Button(b, text="Save", command=ok).pack(side="left", padx=4)
-        ttk.Button(b, text="Cancel", command=r.destroy).pack(side="left")
+        ttk.Button(b, text=tr("Save"), command=ok).pack(side="left", padx=4)
+        ttk.Button(b, text=tr("Cancel"), command=r.destroy).pack(side="left")
         r.mainloop(); dlg_open = False
     threading.Thread(target=run, daemon=True).start()
 
@@ -624,6 +649,9 @@ def show_converter(*_):
 def show_about(*_):
     helpdlg.open_about(VERSION, main_image)
 
+def show_tutorial(*_):
+    tutorial.open_tutorial(cfg["hotkey"], cfg["language"], main_image)
+
 def quit_app(ic, *_):
     suggest.save(); ic.stop(); os._exit(0)
 
@@ -634,7 +662,7 @@ def toggle(key):
     save()
 
 def mk(m):
-    return pystray.MenuItem(LABEL[m], lambda *_: set_mode(m, False), checked=lambda _: cfg["mode"] == m, radio=True,
+    return pystray.MenuItem(lambda _: tr(LABEL[m]), lambda *_: set_mode(m, False), checked=lambda _: cfg["mode"] == m, radio=True,
                             visible=lambda _: m in enabled())
 
 def main():
@@ -644,18 +672,24 @@ def main():
     threading.Thread(target=hook_thread, daemon=True).start()
     threading.Thread(target=focus_watcher, daemon=True).start()
     menu = pystray.Menu(mk("unicode"), mk("legacy"), mk("smart"), mk("off"), pystray.Menu.SEPARATOR,
-                        pystray.MenuItem("Word suggestions", lambda *_: toggle("suggestions"), checked=lambda _: cfg["suggestions"]),
-                        pystray.MenuItem("Key hints", lambda *_: toggle("key_hints"), checked=lambda _: cfg["key_hints"]),
-                        pystray.MenuItem("Options...", options_dialog),
-                        pystray.MenuItem("Converter (Unicode / Legacy)...", show_converter),
-                        pystray.MenuItem("Help (key map)", show_help),
-                        pystray.MenuItem("Check for updates", lambda *_: threading.Thread(
+                        pystray.MenuItem(lambda _: tr("Word suggestions"), lambda *_: toggle("suggestions"), checked=lambda _: cfg["suggestions"]),
+                        pystray.MenuItem(lambda _: tr("Key hints"), lambda *_: toggle("key_hints"), checked=lambda _: cfg["key_hints"]),
+                        pystray.MenuItem(lambda _: tr("Options..."), options_dialog),
+                        pystray.MenuItem(lambda _: tr("Converter (Unicode / Legacy)..."), show_converter),
+                        pystray.MenuItem(lambda _: tr("Help (key map)"), show_help),
+                        pystray.MenuItem(lambda _: tr("Tutorial"), show_tutorial),
+                        pystray.MenuItem(lambda _: tr("Check for updates"), lambda *_: threading.Thread(
                             target=check_updates, args=(True,), daemon=True).start()),
-                        pystray.MenuItem("About", show_about),
-                        pystray.MenuItem("Exit", quit_app))
-    icon = pystray.Icon(APP, make_image(cfg["mode"]), "Akuru – " + LABEL[cfg["mode"]], menu)
+                        pystray.MenuItem(lambda _: tr("About"), show_about),
+                        pystray.MenuItem(lambda _: tr("Exit"), quit_app))
+    icon = pystray.Icon(APP, make_image(cfg["mode"]), "Akuru – " + tr(LABEL[cfg["mode"]]), menu)
     def ready(ic):
         ic.visible = True
+        if not cfg["tutorial_seen"]:
+            cfg["tutorial_seen"] = True
+            try: save()
+            except OSError: pass
+            show_tutorial()
         if cfg["check_updates"]:
             check_updates()
     icon.run(setup=ready)

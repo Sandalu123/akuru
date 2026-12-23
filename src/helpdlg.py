@@ -3,7 +3,7 @@ import os, sys, threading
 import tkinter as tk
 from tkinter import ttk
 from PIL import ImageTk
-import engine, keymap
+import engine, keymap, theme
 
 _open = set()
 
@@ -21,6 +21,7 @@ def _window(key, title, build, icon_img):
             r.iconphoto(True, r._ico)
         except Exception:
             pass
+        theme.apply(r)
         build(r)
         r.mainloop(); _open.discard(key)
     threading.Thread(target=run, daemon=True).start()
@@ -36,7 +37,7 @@ def open_help(hotkey, icon_img):
                 cell = ttk.Frame(fr, relief="groove", padding=4)
                 cell.grid(row=n // cols, column=n % cols, padx=3, pady=3, sticky="nsew")
                 tk.Label(cell, text=sinhala, font=("Nirmala UI", 18)).pack()
-                tk.Label(cell, text="  /  ".join(keys), font=("Consolas", 11), fg="#1a4fa0").pack()
+                tk.Label(cell, text="  /  ".join(keys), font=("Consolas", 11), fg=theme.colors()["accent"]).pack()
         ex = ttk.Frame(nb, padding=10); nb.add(ex, text="Examples")
         for n, w in enumerate(keymap.EXAMPLES):
             tk.Label(ex, text=w, font=("Consolas", 12), width=18, anchor="w").grid(row=n, column=0, sticky="w")
@@ -75,7 +76,7 @@ def open_about(version, icon_img):
         note = ("The phonetic key map follows the public Helakuru Sinhala typing guide "
                 "(facts.helakuru.lk). This is an independent project and is not affiliated with, "
                 "or endorsed by, Helakuru or Bhasha Lanka (Pvt) Ltd.")
-        tk.Label(r, text=note, wraplength=520, justify="left", fg="#444").pack(padx=12, anchor="w")
+        tk.Label(r, text=note, wraplength=520, justify="left", fg=theme.colors()["muted"]).pack(padx=12, anchor="w")
         lf = ttk.LabelFrame(r, text="License"); lf.pack(fill="both", expand=True, padx=12, pady=8)
         t = tk.Text(lf, wrap="word", font=("Consolas", 8)); sb = ttk.Scrollbar(lf, command=t.yview)
         t.configure(yscrollcommand=sb.set); sb.pack(side="right", fill="y"); t.pack(fill="both", expand=True)
