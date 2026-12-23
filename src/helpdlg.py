@@ -82,7 +82,7 @@ def open_about(version, icon_img):
         try:
             t.insert("1.0", open(resource("LICENSE"), encoding="utf-8").read())
         except Exception:
-            t.insert("1.0", "MIT License (see the LICENSE file)")
+            t.insert("1.0", "Apache License 2.0 (see the LICENSE file)")
         t.configure(state="disabled")
         ttk.Button(r, text="Close", command=r.destroy).pack(pady=(0, 10))
     _window("about", "About Akuru", build, icon_img)

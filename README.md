@@ -10,6 +10,13 @@ Akuru is a lightweight Windows tray app for typing Sinhala anywhere. Type phonet
 - **Unicode -> Legacy converter** - convert whole documents, with English words wrapped for easy restyling.
 - **Quick switching** - tray menu or a global shortcut; icons are customizable per mode.
 
+## Screenshots
+| Unicode -> Legacy converter | Help (key map) |
+|---|---|
+| ![Converter](docs/screenshots/converter.png) | ![Key map](docs/screenshots/help-keymap.png) |
+
+![About](docs/screenshots/about.png)
+
 ## Install
 Download `Akuru-Setup-X.Y.Z.exe` from the [Releases](../../releases) page and run it (no admin rights needed).
 Tick **Start with Windows** if you want it to launch at login. A portable `Akuru.exe` is attached to each release too.
@@ -49,7 +56,7 @@ Tray menu -> **Help (key map)** shows the phonetic key map (checked against the 
 your own main icon and one per mode.
 
 ## License
-MIT - see [LICENSE](LICENSE).
+Apache License 2.0 - see [LICENSE](LICENSE).
 
 ## Unicode -> Legacy converter
 Tray menu -> **Unicode → Legacy converter...** converts pasted Unicode Sinhala to FM legacy text.
