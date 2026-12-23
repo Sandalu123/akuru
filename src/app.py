@@ -8,8 +8,14 @@ from tkinter import filedialog
 from PIL import ImageTk
 from version import __version__ as VERSION
 
-APP = "SinhalaTyper"
-CFG_DIR = os.path.join(os.environ.get("APPDATA", "."), APP)
+APP = "Akuru"
+_APPDATA = os.environ.get("APPDATA", ".")
+CFG_DIR = os.path.join(_APPDATA, APP)
+_OLD_DIR = os.path.join(_APPDATA, "SinhalaTyper")   # pre-rename settings folder
+if not os.path.exists(CFG_DIR) and os.path.isdir(_OLD_DIR):
+    import shutil
+    try: shutil.copytree(_OLD_DIR, CFG_DIR)
+    except Exception: pass
 CFG = os.path.join(CFG_DIR, "settings.json")
 LEGACY_FILE = os.path.join(CFG_DIR, "legacy_map.json")
 DEFAULTS = {"mode": "unicode", "hotkey": "ctrl+alt+space", "start_mode": "unicode",
@@ -264,7 +270,7 @@ def main_image():
 def refresh_icon():
     if icon:
         icon.icon = make_image(cfg["mode"])
-        icon.title = "Sinhala Typer – " + LABEL[cfg["mode"]]
+        icon.title = "Akuru – " + LABEL[cfg["mode"]]
         icon.update_menu()
 
 dlg_open = False
@@ -274,7 +280,7 @@ def options_dialog(*_):
     dlg_open = True
     def run():
         global dlg_open
-        r = tk.Tk(); r.title("Sinhala Typer – Options"); r.resizable(False, False)
+        r = tk.Tk(); r.title("Akuru – Options"); r.resizable(False, False)
         try:
             r._ico = ImageTk.PhotoImage(main_image().resize((32, 32))); r.iconphoto(True, r._ico)
         except Exception:
@@ -379,7 +385,7 @@ def options_dialog(*_):
         # ---- buttons
         def ok():
             if sum(v.get() for v in mv.values()) < 2:
-                messagebox.showwarning("Sinhala Typer", "Keep at least two modes enabled so you can switch.", parent=r); return
+                messagebox.showwarning("Akuru", "Keep at least two modes enabled so you can switch.", parent=r); return
             rules = {}
             for ev, mvv, cv, _w in rows:
                 exe = ev.get().strip().lower()
@@ -426,7 +432,7 @@ def mk(m):
 
 def main():
     global icon
-    mutex = kernel32.CreateMutexW(None, False, "SinhalaTyperSingleton")
+    mutex = kernel32.CreateMutexW(None, False, "AkuruSingleton")
     if ctypes.get_last_error() == 183: return
     threading.Thread(target=hook_thread, daemon=True).start()
     menu = pystray.Menu(mk("unicode"), mk("legacy"), mk("smart"), mk("off"), pystray.Menu.SEPARATOR,
@@ -435,7 +441,7 @@ def main():
                         pystray.MenuItem("Help (key map)", show_help),
                         pystray.MenuItem("About", show_about),
                         pystray.MenuItem("Exit", quit_app))
-    icon = pystray.Icon(APP, make_image(cfg["mode"]), "Sinhala Typer – " + LABEL[cfg["mode"]], menu)
+    icon = pystray.Icon(APP, make_image(cfg["mode"]), "Akuru – " + LABEL[cfg["mode"]], menu)
     icon.run()
 
 if __name__ == "__main__":

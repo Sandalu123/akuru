@@ -56,4 +56,4 @@ def build_converter(r, get_overrides, get_font):
         src.focus_set()
 
 def open_converter(icon_img, get_overrides, get_font):
-    _window("converter", "Sinhala Typer – Unicode to Legacy converter", lambda r: build_converter(r, get_overrides, get_font), icon_img)
+    _window("converter", "Akuru – Unicode to Legacy converter", lambda r: build_converter(r, get_overrides, get_font), icon_img)

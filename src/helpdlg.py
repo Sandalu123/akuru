@@ -60,7 +60,7 @@ def open_help(hotkey, icon_img):
                "  • Backspace or a click starts a fresh word; Ctrl/Alt shortcuts always pass through.") % hotkey
         tk.Label(tips, text=txt, justify="left", anchor="nw", font=("Segoe UI", 10)).pack(fill="both", expand=True)
         ttk.Button(r, text="Close", command=r.destroy).pack(pady=(0, 8))
-    _window("help", "Sinhala Typer – Help: key map", build, icon_img)
+    _window("help", "Akuru – Help: key map", build, icon_img)
 
 def open_about(version, icon_img):
     def build(r):
@@ -69,7 +69,7 @@ def open_about(version, icon_img):
         r._big = ImageTk.PhotoImage(icon_img().resize((64, 64)))
         tk.Label(top, image=r._big).pack(side="left", padx=(0, 12))
         info = ttk.Frame(top); info.pack(side="left")
-        tk.Label(info, text="Sinhala Typer", font=("Segoe UI", 16, "bold")).pack(anchor="w")
+        tk.Label(info, text="Akuru", font=("Segoe UI", 16, "bold")).pack(anchor="w")
         tk.Label(info, text="Version %s" % version).pack(anchor="w")
         tk.Label(info, text="Type Sinhala anywhere in Windows – Unicode or FM legacy fonts.").pack(anchor="w")
         note = ("The phonetic key map follows the public Helakuru Sinhala typing guide "
@@ -85,4 +85,4 @@ def open_about(version, icon_img):
             t.insert("1.0", "MIT License (see the LICENSE file)")
         t.configure(state="disabled")
         ttk.Button(r, text="Close", command=r.destroy).pack(pady=(0, 10))
-    _window("about", "About Sinhala Typer", build, icon_img)
+    _window("about", "About Akuru", build, icon_img)

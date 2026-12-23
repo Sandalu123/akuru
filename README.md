@@ -1,4 +1,4 @@
-# Sinhala Typer
+# Akuru
 
 Windows tray app that types Sinhala in any application using the Helakuru phonetic key map
 (`ammaa` -> අම්මා).
@@ -26,7 +26,7 @@ Switch with the tray menu or the shortcut (default `Ctrl+Alt+Space`). Modes can 
 3. `git commit -am "Release vX.Y.Z" && git tag vX.Y.Z && git push --follow-tags`
 
 Pushing the tag runs `.github/workflows/release.yml`: tests, PyInstaller build, Inno Setup installer, then a GitHub
-Release with `SinhalaTyper-Setup-X.Y.Z.exe`, the portable exe and the changelog section as notes. `ci.yml` runs the tests on every push/PR.
+Release with `Akuru-Setup-X.Y.Z.exe`, the portable exe and the changelog section as notes. `ci.yml` runs the tests on every push/PR.
 The version lives only in `src/version.py`; `build.bat` and the installer read it from there.
 
 ## Help, About, icons

@@ -23,7 +23,7 @@ jobs:
       - name: Build exe
         run: |
           python tools/make_icon.py
-          python -m PyInstaller --noconsole --onefile --name SinhalaTyper --icon assets/app.ico --add-data "LICENSE;." --paths src src/app.py
+          python -m PyInstaller --noconsole --onefile --name Akuru --icon assets/app.ico --add-data "LICENSE;." --add-data "assets/icons;assets/icons" --paths src src/app.py
       - name: Build installer
         run: |
           $v = "${{ github.ref_name }}".TrimStart("v")
@@ -38,5 +38,5 @@ jobs:
         with:
           body_path: notes.md
           files: |
-            installer/SinhalaTyper-Setup-*.exe
-            dist/SinhalaTyper.exe
+            installer/Akuru-Setup-*.exe
+            dist/Akuru.exe
