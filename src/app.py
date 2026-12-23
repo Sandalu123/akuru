@@ -3,7 +3,8 @@ import tkinter as tk
 from tkinter import ttk, messagebox
 import pystray
 from PIL import Image, ImageDraw, ImageFont
-import engine, icons, helpdlg, convdlg
+import engine, icons, helpdlg, convdlg, overlay, updates, winclip
+import time, webbrowser
 from tkinter import filedialog
 from PIL import ImageTk
 from version import __version__ as VERSION
@@ -24,7 +25,9 @@ DEFAULTS = {"mode": "unicode", "hotkey": "ctrl+alt+space", "start_mode": "unicod
             # exe -> which Sinhala mode to use on the page, and the focused-window classes that count as "the page"
             # (empty list = anything that is not a plain input box)
             "smart_rules": {"winword.exe": {"mode": "unicode", "classes": ["_WwG"]},
-                            "coreldrw.exe": {"mode": "legacy", "classes": []}}}
+                            "coreldrw.exe": {"mode": "legacy", "classes": []}},
+            "show_indicator": True, "check_updates": True, "clip_hotkey": "ctrl+alt+v",
+            "remember_per_app": False, "app_modes": {}}
 MODES = ["unicode", "legacy", "smart", "off"]
 LABEL = {"unicode": "Sinhala Unicode", "legacy": "Sinhala Legacy font", "smart": "Smart (Word / CorelDRAW page only)",
          "off": "English (off)"}
@@ -176,11 +179,69 @@ def out_text(roman):
     u = engine.transliterate(roman)
     return engine.to_legacy(u, legacy_table) if eff == "legacy" else u
 
-def set_mode(m, _unused=None):
+last_app = ""   # last real program in the foreground (not the taskbar or ourselves)
+SHELL = {"explorer.exe", "shellexperiencehost.exe", "searchhost.exe", "startmenuexperiencehost.exe"}
+
+def set_mode(m, _unused=None, remember=True):
     global buf, shown
     buf = shown = ""
     cfg["mode"] = m
+    if remember and cfg["remember_per_app"] and last_app:
+        cfg["app_modes"][last_app] = m
+        try: save()
+        except OSError: pass
     refresh_icon()
+    if cfg["show_indicator"]:
+        overlay.show_badge(m)
+
+def on_app_focus(exe):
+    """Restore the mode last used in exe."""
+    global last_app
+    if not exe or exe == last_app or exe in SHELL or exe == os.path.basename(sys.executable).lower():
+        return
+    last_app = exe
+    m = cfg["app_modes"].get(exe)
+    if cfg["remember_per_app"] and m in enabled() and m != cfg["mode"]:
+        set_mode(m, remember=False)
+
+def focus_watcher():
+    while True:
+        time.sleep(0.3)
+        try:
+            if cfg["remember_per_app"]:
+                on_app_focus(focus_info()[0])
+        except Exception:
+            pass
+
+def hotkey_matches(spec, vk, want):
+    mods, name = parse_hotkey(spec)
+    return bool(name) and vk == key_vk(name) and all(want[m] for m in mods if m in want) and \
+        all((not v) or (m in mods) for m, v in want.items())
+
+def convert_clipboard():
+    text = winclip.get_text()
+    if not text:
+        return notify("The clipboard has no text.")
+    out = engine.convert_document(text, True, legacy_table)
+    if winclip.set_text(out):
+        notify("Clipboard converted to legacy font text.")
+
+def notify(message, title="Akuru"):
+    if icon:
+        try: icon.notify(message, title)
+        except Exception: pass
+
+def check_updates(manual=False):
+    try:
+        tag = updates.latest_tag()
+    except Exception:
+        if manual: notify("Could not reach GitHub to check for updates.")
+        return
+    if updates.is_newer(tag, VERSION):
+        notify("Version %s is available. Choose 'Check for updates' in the tray menu to download it." % tag.lstrip("v"))
+        if manual: webbrowser.open(updates.PAGE)
+    elif manual:
+        notify("You have the latest version (%s)." % VERSION)
 
 def cycle():
     on = enabled()
@@ -205,11 +266,12 @@ def hook(nCode, wParam, lParam):
                 return user32.CallNextHookEx(None, nCode, wParam, lParam)
             vk = k.vk
             ctrl, alt, shift = down(0x11), down(0x12), down(0x10)
-            mods, name = parse_hotkey(cfg["hotkey"])
             want = {"ctrl": bool(ctrl), "alt": bool(alt), "shift": bool(shift), "win": bool(down(0x5B) or down(0x5C))}
-            if vk == key_vk(name) and all(want[m] for m in mods if m in want) and \
-                    all((not v) or (m in mods) for m, v in want.items()):
+            if hotkey_matches(cfg["hotkey"], vk, want):
                 threading.Thread(target=cycle, daemon=True).start()
+                return 1
+            if hotkey_matches(cfg["clip_hotkey"], vk, want):
+                threading.Thread(target=convert_clipboard, daemon=True).start()
                 return 1
             global eff
             eff, fhw = effective_mode()
@@ -229,6 +291,8 @@ def hook(nCode, wParam, lParam):
                 c = common(shown, new)
                 send(len(shown) - c, new[c:])
                 shown = new
+                if len(buf) == 1 and cfg["show_indicator"]:
+                    overlay.show_badge(eff)
                 return 1
             else:
                 buf = shown = ""
@@ -292,6 +356,8 @@ def options_dialog(*_):
         hk = tk.StringVar(value=cfg["hotkey"]); sm = tk.StringVar(value=cfg["start_mode"])
         au = tk.BooleanVar(value=cfg["autostart"]); lf = tk.StringVar(value=cfg["legacy_font"])
         mv = {m: tk.BooleanVar(value=cfg["modes"].get(m, True)) for m in MODES}
+        si = tk.BooleanVar(value=cfg["show_indicator"]); cu = tk.BooleanVar(value=cfg["check_updates"])
+        rp = tk.BooleanVar(value=cfg["remember_per_app"]); ck = tk.StringVar(value=cfg["clip_hotkey"])
         # ---- General
         ttk.Label(gen, text="Switch-mode shortcut (cycles through the enabled modes):").grid(row=0, column=0, columnspan=2, sticky="w")
         e = ttk.Entry(gen, textvariable=hk, width=28, state="readonly"); e.grid(row=1, column=0, sticky="w", pady=4)
@@ -305,7 +371,7 @@ def options_dialog(*_):
             if ev.state & 0x1: parts.append("shift")
             if not parts: return "break"
             parts.append("space" if ks == "space" else ks)
-            hk.set("+".join(parts)); return "break"
+            (ck if ev.widget is e2h else hk).set("+".join(parts)); return "break"
         e.bind("<KeyPress>", cap)
         ttk.Label(gen, text="Startup mode:").grid(row=2, column=0, sticky="w", pady=(10, 0))
         ttk.Combobox(gen, textvariable=sm, values=MODES, state="readonly", width=12).grid(row=2, column=1, sticky="w", pady=(10, 0))
@@ -313,7 +379,13 @@ def options_dialog(*_):
         ttk.Entry(gen, textvariable=lf, width=16).grid(row=3, column=1, sticky="w", pady=(10, 0))
         ttk.Checkbutton(gen, text="Start with Windows", variable=au).grid(row=4, column=0, sticky="w", pady=(10, 0))
         ttk.Label(gen, text="Custom legacy map: %s" % LEGACY_FILE, foreground="gray").grid(row=5, column=0, columnspan=2, sticky="w", pady=(10, 0))
-        bar0 = ttk.Frame(gen); bar0.grid(row=6, column=0, columnspan=2, sticky="w", pady=(14, 0))
+        ttk.Label(gen, text="Convert clipboard to legacy (shortcut):").grid(row=6, column=0, sticky="w", pady=(10, 0))
+        e2h = ttk.Entry(gen, textvariable=ck, width=16, state="readonly"); e2h.grid(row=6, column=1, sticky="w", pady=(10, 0))
+        e2h.bind("<KeyPress>", cap)
+        ttk.Checkbutton(gen, text="Show the mode badge next to the text cursor", variable=si).grid(row=7, column=0, columnspan=2, sticky="w", pady=(10, 0))
+        ttk.Checkbutton(gen, text="Remember the mode for each program", variable=rp).grid(row=8, column=0, columnspan=2, sticky="w")
+        ttk.Checkbutton(gen, text="Check for updates when Akuru starts", variable=cu).grid(row=9, column=0, columnspan=2, sticky="w")
+        bar0 = ttk.Frame(gen); bar0.grid(row=10, column=0, columnspan=2, sticky="w", pady=(14, 0))
         ttk.Button(bar0, text="Help (key map)", command=show_help).pack(side="left")
         ttk.Button(bar0, text="About / License", command=show_about).pack(side="left", padx=8)
         # ---- Modes & Smart
@@ -396,7 +468,8 @@ def options_dialog(*_):
             cfg["icons"] = {k: v.get() for k, v in ipaths.items() if v.get()}
             if cfg["mode"] not in enabled(): set_mode(enabled()[0])
             if sm.get() not in enabled(): sm.set(enabled()[0])
-            cfg.update(hotkey=hk.get(), start_mode=sm.get(), autostart=au.get(), legacy_font=lf.get())
+            cfg.update(hotkey=hk.get(), start_mode=sm.get(), autostart=au.get(), legacy_font=lf.get(),
+                       show_indicator=si.get(), check_updates=cu.get(), remember_per_app=rp.get(), clip_hotkey=ck.get())
             save(); set_autostart(cfg["autostart"]); refresh_icon(); r.destroy()
         b = ttk.Frame(r); b.pack(pady=10, anchor="e", padx=12)
         ttk.Button(b, text="Save", command=ok).pack(side="left", padx=4)
@@ -435,14 +508,21 @@ def main():
     mutex = kernel32.CreateMutexW(None, False, "AkuruSingleton")
     if ctypes.get_last_error() == 183: return
     threading.Thread(target=hook_thread, daemon=True).start()
+    threading.Thread(target=focus_watcher, daemon=True).start()
     menu = pystray.Menu(mk("unicode"), mk("legacy"), mk("smart"), mk("off"), pystray.Menu.SEPARATOR,
                         pystray.MenuItem("Options...", options_dialog),
                         pystray.MenuItem("Unicode → Legacy converter...", show_converter),
                         pystray.MenuItem("Help (key map)", show_help),
+                        pystray.MenuItem("Check for updates", lambda *_: threading.Thread(
+                            target=check_updates, args=(True,), daemon=True).start()),
                         pystray.MenuItem("About", show_about),
                         pystray.MenuItem("Exit", quit_app))
     icon = pystray.Icon(APP, make_image(cfg["mode"]), "Akuru – " + LABEL[cfg["mode"]], menu)
-    icon.run()
+    def ready(ic):
+        ic.visible = True
+        if cfg["check_updates"]:
+            check_updates()
+    icon.run(setup=ready)
 
 if __name__ == "__main__":
     main()

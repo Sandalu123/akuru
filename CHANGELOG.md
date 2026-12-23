@@ -7,6 +7,15 @@ Add entries under **Unreleased** as you work. `python tools/bump_version.py <pat
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-23
+
+### Added
+- Mode badge (U / L / S / EN) next to the text cursor when you switch mode or start a word. Some apps do not report the cursor position; the badge then appears at the lower right of the window.
+- Update check on startup and **Check for updates** in the tray menu.
+- `Ctrl+Alt+V` converts the clipboard from Unicode to legacy font text.
+- Optional per-program mode memory.
+- Options for all of the above.
+
 ## [1.1.0] - 2026-12-23
 
 ### Changed

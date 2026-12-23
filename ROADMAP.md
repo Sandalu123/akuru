@@ -1,12 +1,12 @@
 # Roadmap
 
 Planned features, grouped into releases. Versions follow [Semantic Versioning](https://semver.org/):
-new features bump the minor number, fixes bump the patch number. Current release: **1.1.0**.
+new features bump the minor number, fixes bump the patch number. Current release: **1.2.0**.
 Update this file as items ship, and record what shipped in [CHANGELOG.md](CHANGELOG.md).
 
 Effort: S = a day or less, M = a few days, L = a week or more.
 
-## v1.2.0 - Know where you are (small, high value)
+## v1.2.0 - Know where you are (shipped)
 | Feature | Effort | Notes |
 |---|---|---|
 | Mode indicator next to the text caret (U / L / EN badge) | M | Overlay window that follows the caret; optional in Options |

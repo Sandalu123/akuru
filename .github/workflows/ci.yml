@@ -10,5 +10,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
+      - run: python -m pip install pystray pillow
       - run: python tools/check_keymap.py
       - run: python tools/test_legacy.py
+      - run: python tools/test_app.py
