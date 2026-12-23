@@ -32,7 +32,7 @@ def bump(arg):
     open(LOG, "w", encoding="utf-8").write(log)
     s = open(VER, encoding="utf-8").read().replace('"%s"' % cur, '"%s"' % new)
     open(VER, "w", encoding="utf-8").write(s)
-    print("%s -> %s\nNext: git commit -am \"Release v%s\" && git tag v%s && git push --follow-tags" % (cur, new, new, new))
+    print("%s -> %s\nNext: git commit -am \"Release v%s\" && git tag v%s && git push && git push origin v%s" % (cur, new, new, new, new))
 
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
