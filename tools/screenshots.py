@@ -79,6 +79,6 @@ app.cfg = copy.deepcopy(app.DEFAULTS); app.theme.mode = "light"; app.i18n.lang =
 app.options_dialog()
 t, b = caps["options"]
 def options_tab(r):
-    for nb in find(r, ttk.Notebook): nb.select(1)
+    for nb in find(r, ttk.Notebook): nb.select(2)
 window(t, b, "options-smart.png", options_tab)
 print("done")
