@@ -23,6 +23,9 @@ Akuru is a lightweight Windows tray app for typing Sinhala anywhere. Type phonet
 - **Clipboard conversion** - copy Unicode Sinhala, press `Ctrl+Alt+V`, paste it as legacy font text (`Ctrl+Alt+U` goes back).
 - **Per-program memory** - optionally restore the mode you last used in each program.
 - **Update notices** - Akuru asks GitHub for the latest release at startup (turn it off in Options; nothing about you is sent).
+- **Word suggestions** (optional) - pick the whole word with `Tab`; Akuru learns the words you use, on your PC only.
+- **Fix the last word** - `Ctrl+Alt+Z` flips it between Unicode, legacy and the English letters you typed.
+- **Key hints** (optional) - beginners see which vowel keys make which letters as they type.
 - **Customizable** - set your own icons per mode and choose which modes are enabled.
 
 ## Screenshots
@@ -53,6 +56,7 @@ Switch with the tray menu or the shortcut (default `Ctrl+Alt+Space`). Modes can 
 - `src/app.py` - keyboard hook, tray icon, options dialog
 - `src/overlay.py` - mode badge and other pop-ups that never take focus
 - `src/reverse.py`, `src/files.py` - legacy -> Unicode and file conversion
+- `src/suggest.py` - word suggestions and key hints
 - `src/updates.py`, `src/winclip.py` - update check and clipboard access
 - `tools/screenshots.py` - regenerates `docs/screenshots/`
 - `tools/` - scripts used to verify the legacy output against helakuru.lk's converter
@@ -76,6 +80,12 @@ your own main icon and one per mode.
 
 ## License
 Apache License 2.0 - see [LICENSE](LICENSE).
+
+## Suggestions and key hints
+Turn them on from the tray menu or Options. In the list, `Tab` takes the first word, `Ctrl+2`...`Ctrl+5` the others
+and `Esc` closes it. The starter list is small; it improves as you type. Learned words are saved in
+`%APPDATA%\Akuru\words.json` and **Forget learned words** deletes them. Nothing is uploaded.
+Some apps do not report the cursor position; the list then appears at the lower right of the window.
 
 ## Converter
 Tray menu -> **Converter (Unicode / Legacy)...**. Choose a direction, then paste text or use **Convert files...** /

@@ -103,3 +103,23 @@ def show_badge(mode):
         _badge.label.config(text=text, bg=color)
         _badge.show(pos[0], pos[1], 1200)
     post(do)
+
+_panel = None
+
+def show_panel(text):
+    """Suggestions / key hints below the caret. Empty text hides it."""
+    pos = caret_pos() if text else None
+    def do(root):
+        global _panel
+        import tkinter as tk
+        if _panel is None:
+            _panel = Popup(root)
+            _panel.label = tk.Label(_panel.win, font=("Nirmala UI", 11), justify="left", bg="#fffbe6",
+                                    fg="#222", padx=8, pady=4, relief="solid", bd=1)
+            _panel.label.pack()
+        if not text:
+            _panel.hide()
+            return
+        _panel.label.config(text=text)
+        _panel.show(pos[0], pos[1] + 18, 6000)
+    post(do)

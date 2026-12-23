@@ -7,6 +7,16 @@ Add entries under **Unreleased** as you work. `python tools/bump_version.py <pat
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-23
+
+### Added
+- Word suggestions under the cursor (off by default). `Tab` takes the first, `Ctrl+2`...`Ctrl+5` the others, `Esc` closes. Ships with a small common-word list and learns the Sinhala words you type; they stay on your PC and can be cleared.
+- `Ctrl+Alt+Z` fixes the last word: switches it between Unicode and legacy output or back to the English letters.
+- Key hints for beginners (off by default): shows how each vowel key changes the consonant you just typed.
+
+### Fixed
+- Clicking elsewhere in the same window now starts a new word, so later keys can no longer rewrite the previous one.
+
 ## [1.3.0] - 2026-12-23
 
 ### Added

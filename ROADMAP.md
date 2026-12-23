@@ -1,7 +1,7 @@
 # Roadmap
 
 Planned features, grouped into releases. Versions follow [Semantic Versioning](https://semver.org/):
-new features bump the minor number, fixes bump the patch number. Current release: **1.3.0**.
+new features bump the minor number, fixes bump the patch number. Current release: **1.4.0**.
 Update this file as items ship, and record what shipped in [CHANGELOG.md](CHANGELOG.md).
 
 Effort: S = a day or less, M = a few days, L = a week or more.
@@ -21,7 +21,7 @@ Effort: S = a day or less, M = a few days, L = a week or more.
 | Batch file conversion | M | Convert `.txt` (then `.docx`) files or folders in either direction |
 | *Moved to unscheduled:* more legacy font families | M | Needs verified glyph tables and sample text for each family. Extend the glyph tables beyond FM Abhaya / Malithi (e.g. Kaputa, DL-Manel); selectable in Options |
 
-## v1.4.0 - Faster typing
+## v1.4.0 - Faster typing (shipped)
 | Feature | Effort | Notes |
 |---|---|---|
 | Word suggestions popup | L | Candidate list near the caret while typing; needs a bundled word list; accept with Tab/number keys |

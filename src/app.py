@@ -3,7 +3,7 @@ import tkinter as tk
 from tkinter import ttk, messagebox
 import pystray
 from PIL import Image, ImageDraw, ImageFont
-import engine, icons, helpdlg, convdlg, overlay, updates, winclip, reverse
+import engine, icons, helpdlg, convdlg, overlay, updates, winclip, reverse, suggest
 import time, webbrowser
 from tkinter import filedialog
 from PIL import ImageTk
@@ -27,7 +27,7 @@ DEFAULTS = {"mode": "unicode", "hotkey": "ctrl+alt+space", "start_mode": "unicod
             "smart_rules": {"winword.exe": {"mode": "unicode", "classes": ["_WwG"]},
                             "coreldrw.exe": {"mode": "legacy", "classes": []}},
             "show_indicator": True, "check_updates": True, "clip_hotkey": "ctrl+alt+v", "clip_back_hotkey": "ctrl+alt+u",
-            "remember_per_app": False, "app_modes": {}}
+            "remember_per_app": False, "suggestions": False, "key_hints": False, "fix_hotkey": "ctrl+alt+z", "app_modes": {}}
 MODES = ["unicode", "legacy", "smart", "off"]
 LABEL = {"unicode": "Sinhala Unicode", "legacy": "Sinhala Legacy font", "smart": "Smart (Word / CorelDRAW page only)",
          "off": "English (off)"}
@@ -46,6 +46,8 @@ def save():
 
 cfg = load()
 cfg["modes"] = {**DEFAULTS["modes"], **cfg.get("modes", {})}
+WORDS_FILE = os.path.join(CFG_DIR, "words.json")
+suggest.load(WORDS_FILE)
 def enabled():
     return [m for m in MODES if cfg["modes"].get(m, True)] or ["off"]
 cfg["mode"] = cfg["start_mode"] if cfg["start_mode"] in enabled() else enabled()[0]
@@ -183,8 +185,7 @@ last_app = ""   # last real program in the foreground (not the taskbar or oursel
 SHELL = {"explorer.exe", "shellexperiencehost.exe", "searchhost.exe", "startmenuexperiencehost.exe"}
 
 def set_mode(m, _unused=None, remember=True):
-    global buf, shown
-    buf = shown = ""
+    reset_word()
     cfg["mode"] = m
     if remember and cfg["remember_per_app"] and last_app:
         cfg["app_modes"][last_app] = m
@@ -266,6 +267,97 @@ def common(a, b):
         n += 1
     return n
 
+candidates = []   # words offered in the panel right now
+last_word = None  # (roman, text on screen, trailing space, form number, window) of the word just finished
+
+def render(roman, form, mode):
+    """form 0: as typed; 1: the other Sinhala output; 2: the plain English letters."""
+    if form == 2:
+        return roman
+    u = engine.transliterate(roman)
+    legacy = (mode == "legacy") != (form == 1)
+    return engine.to_legacy(u, legacy_table) if legacy else u
+
+def drop_panel():
+    global candidates
+    if candidates or cfg["key_hints"]:
+        overlay.show_panel("")
+    candidates = []
+
+def reset_word():
+    """Forget everything about the text around the cursor (click, shortcut, window change)."""
+    global buf, shown, last_word
+    buf = shown = ""
+    last_word = None
+    drop_panel()
+
+def update_panel():
+    global candidates
+    candidates = suggest.lookup(engine.transliterate(buf)) if cfg["suggestions"] else []
+    lines = ["%s  %s" % ("Tab" if i == 0 else "Ctrl+%d" % (i + 1), w) for i, w in enumerate(candidates)]
+    hint = suggest.hints(buf) if cfg["key_hints"] else ""
+    if hint:
+        lines.append(hint)
+    if cfg["suggestions"] or cfg["key_hints"]:
+        overlay.show_panel("\n".join(lines))
+
+def accept(index):
+    global buf, shown
+    if index >= len(candidates):
+        return
+    word = candidates[index]
+    new = engine.to_legacy(word, legacy_table) if eff == "legacy" else word
+    c = common(shown, new)
+    send(len(shown) - c, new[c:])
+    suggest.learn(word)
+    buf = shown = ""
+    drop_panel()
+
+def fix_word():
+    """Cycle the last word: other Sinhala output -> English letters -> back."""
+    global shown, last_word
+    if buf:
+        new_form = 1 if shown == render(buf, 0, eff) else 2 if shown == render(buf, 1, eff) else 0
+        new = render(buf, new_form, eff)
+        send(len(shown), new)
+        shown = new
+    elif last_word:
+        roman, text, space, form, hwnd = last_word
+        form = (form + 1) % 3
+        new = render(roman, form, eff)
+        send(len(text) + len(space), new + space)
+        last_word = (roman, new, space, form, hwnd)
+
+def after_modifiers(fn, *args):
+    """Run fn once Ctrl/Alt/Shift are released, so the injected keys are not read as shortcuts."""
+    def run():
+        for _ in range(200):
+            if not (down(0x10) or down(0x11) or down(0x12)):
+                break
+            time.sleep(0.01)
+        fn(*args)
+    threading.Thread(target=run, daemon=True).start()
+
+def end_word(vk):
+    """A key that is not a letter was pressed."""
+    global buf, shown, last_word
+    if buf:
+        if cfg["suggestions"]:
+            suggest.learn(engine.transliterate(buf))
+        last_word = (buf, shown, " ", 0, last_hwnd) if vk == 0x20 else None
+    else:
+        last_word = None
+    buf = shown = ""
+    drop_panel()
+
+def mouse_hook(nCode, wParam, lParam):
+    if nCode == 0 and wParam in (0x201, 0x204, 0x207):      # any button down
+        try: reset_word()
+        except Exception: pass
+    return user32.CallNextHookEx(None, nCode, wParam, lParam)
+
+_mouseproc = HOOKPROC(mouse_hook)
+
 def hook(nCode, wParam, lParam):
     global buf, shown, last_hwnd
     try:
@@ -285,15 +377,28 @@ def hook(nCode, wParam, lParam):
             if hotkey_matches(cfg["clip_back_hotkey"], vk, want):
                 threading.Thread(target=convert_clipboard_back, daemon=True).start()
                 return 1
+            if hotkey_matches(cfg["fix_hotkey"], vk, want):
+                after_modifiers(fix_word)
+                return 1
             global eff
             eff, fhw = effective_mode()
             if eff == "off" or vk in (0x10, 0xA0, 0xA1, 0x11, 0xA2, 0xA3, 0x12, 0xA4, 0xA5, 0x14):
                 return user32.CallNextHookEx(None, nCode, wParam, lParam)
             hw = fhw or user32.GetForegroundWindow()
             if hw != last_hwnd:
-                last_hwnd = hw; buf = shown = ""
+                last_hwnd = hw
+                reset_word()
+            if candidates and ctrl and not alt and 0x31 <= vk <= 0x35 and vk - 0x31 < len(candidates):
+                after_modifiers(accept, vk - 0x31)
+                return 1
+            if candidates and not (ctrl or alt or shift) and vk == 0x09:
+                accept(0)
+                return 1
+            if candidates and vk == 0x1B:
+                drop_panel()
+                return 1
             if ctrl or alt or down(0x5B) or down(0x5C):
-                buf = shown = ""
+                reset_word()
             elif 0x41 <= vk <= 0x5A:
                 caps = user32.GetKeyState(0x14) & 1
                 ch = chr(vk)
@@ -305,9 +410,10 @@ def hook(nCode, wParam, lParam):
                 shown = new
                 if len(buf) == 1 and cfg["show_indicator"]:
                     overlay.show_badge(eff)
+                update_panel()
                 return 1
             else:
-                buf = shown = ""
+                end_word(vk)
                 if eff == "legacy":
                     ch = typed_char(vk, k.scan)
                     if ch in PUNCT:
@@ -322,6 +428,7 @@ _hookproc = HOOKPROC(hook)
 def hook_thread():
     h = user32.SetWindowsHookExW(13, _hookproc, kernel32.GetModuleHandleW(None), 0)
     if not h: open(os.path.join(os.environ.get('TEMP','.'), 'st_err.log'), 'w').write(str(ctypes.get_last_error()))
+    user32.SetWindowsHookExW(14, _mouseproc, kernel32.GetModuleHandleW(None), 0)
     msg = wt.MSG()
     while user32.GetMessageW(ctypes.byref(msg), None, 0, 0) > 0:
         user32.TranslateMessage(ctypes.byref(msg)); user32.DispatchMessageW(ctypes.byref(msg))
@@ -366,7 +473,7 @@ def options_dialog(*_):
         mod = ttk.Frame(nb, padding=14); nb.add(mod, text="Modes & Smart")
         ico = ttk.Frame(nb, padding=14); nb.add(ico, text="Icons")
         hk = tk.StringVar(value=cfg["hotkey"]); sm = tk.StringVar(value=cfg["start_mode"])
-        au = tk.BooleanVar(value=cfg["autostart"]); cb2 = tk.StringVar(value=cfg["clip_back_hotkey"]); lf = tk.StringVar(value=cfg["legacy_font"])
+        au = tk.BooleanVar(value=cfg["autostart"]); cb2 = tk.StringVar(value=cfg["clip_back_hotkey"]); fx = tk.StringVar(value=cfg["fix_hotkey"]); sg = tk.BooleanVar(value=cfg["suggestions"]); kh = tk.BooleanVar(value=cfg["key_hints"]); lf = tk.StringVar(value=cfg["legacy_font"])
         mv = {m: tk.BooleanVar(value=cfg["modes"].get(m, True)) for m in MODES}
         si = tk.BooleanVar(value=cfg["show_indicator"]); cu = tk.BooleanVar(value=cfg["check_updates"])
         rp = tk.BooleanVar(value=cfg["remember_per_app"]); ck = tk.StringVar(value=cfg["clip_hotkey"])
@@ -383,7 +490,7 @@ def options_dialog(*_):
             if ev.state & 0x1: parts.append("shift")
             if not parts: return "break"
             parts.append("space" if ks == "space" else ks)
-            (ck if ev.widget is e2h else cb2 if ev.widget is e3h else hk).set("+".join(parts)); return "break"
+            (ck if ev.widget is e2h else cb2 if ev.widget is e3h else fx if ev.widget is e4h else hk).set("+".join(parts)); return "break"
         e.bind("<KeyPress>", cap)
         ttk.Label(gen, text="Startup mode:").grid(row=2, column=0, sticky="w", pady=(10, 0))
         ttk.Combobox(gen, textvariable=sm, values=MODES, state="readonly", width=12).grid(row=2, column=1, sticky="w", pady=(10, 0))
@@ -400,7 +507,13 @@ def options_dialog(*_):
         ttk.Label(gen, text="Convert clipboard back to Unicode:").grid(row=10, column=0, sticky="w", pady=(10, 0))
         e3h = ttk.Entry(gen, textvariable=cb2, width=16, state="readonly"); e3h.grid(row=10, column=1, sticky="w", pady=(10, 0))
         e3h.bind("<KeyPress>", cap)
-        bar0 = ttk.Frame(gen); bar0.grid(row=11, column=0, columnspan=2, sticky="w", pady=(14, 0))
+        ttk.Label(gen, text="Fix the last word (shortcut):").grid(row=11, column=0, sticky="w", pady=(10, 0))
+        e4h = ttk.Entry(gen, textvariable=fx, width=16, state="readonly"); e4h.grid(row=11, column=1, sticky="w", pady=(10, 0))
+        e4h.bind("<KeyPress>", cap)
+        ttk.Checkbutton(gen, text="Suggest words while typing (learns your words, stored only on this PC)", variable=sg).grid(row=12, column=0, columnspan=2, sticky="w", pady=(10, 0))
+        ttk.Checkbutton(gen, text="Show key hints for beginners", variable=kh).grid(row=13, column=0, columnspan=2, sticky="w")
+        ttk.Button(gen, text="Forget learned words", command=suggest.forget).grid(row=14, column=0, sticky="w", pady=(4, 0))
+        bar0 = ttk.Frame(gen); bar0.grid(row=15, column=0, columnspan=2, sticky="w", pady=(14, 0))
         ttk.Button(bar0, text="Help (key map)", command=show_help).pack(side="left")
         ttk.Button(bar0, text="About / License", command=show_about).pack(side="left", padx=8)
         # ---- Modes & Smart
@@ -484,7 +597,7 @@ def options_dialog(*_):
             if cfg["mode"] not in enabled(): set_mode(enabled()[0])
             if sm.get() not in enabled(): sm.set(enabled()[0])
             cfg.update(hotkey=hk.get(), start_mode=sm.get(), autostart=au.get(), legacy_font=lf.get(),
-                       show_indicator=si.get(), check_updates=cu.get(), remember_per_app=rp.get(), clip_hotkey=ck.get(), clip_back_hotkey=cb2.get())
+                       show_indicator=si.get(), check_updates=cu.get(), remember_per_app=rp.get(), clip_hotkey=ck.get(), clip_back_hotkey=cb2.get(), fix_hotkey=fx.get(), suggestions=sg.get(), key_hints=kh.get())
             save(); set_autostart(cfg["autostart"]); refresh_icon(); r.destroy()
         b = ttk.Frame(r); b.pack(pady=10, anchor="e", padx=12)
         ttk.Button(b, text="Save", command=ok).pack(side="left", padx=4)
@@ -512,7 +625,13 @@ def show_about(*_):
     helpdlg.open_about(VERSION, main_image)
 
 def quit_app(ic, *_):
-    ic.stop(); os._exit(0)
+    suggest.save(); ic.stop(); os._exit(0)
+
+def toggle(key):
+    cfg[key] = not cfg[key]
+    drop_panel()
+    overlay.show_panel("")
+    save()
 
 def mk(m):
     return pystray.MenuItem(LABEL[m], lambda *_: set_mode(m, False), checked=lambda _: cfg["mode"] == m, radio=True,
@@ -525,6 +644,8 @@ def main():
     threading.Thread(target=hook_thread, daemon=True).start()
     threading.Thread(target=focus_watcher, daemon=True).start()
     menu = pystray.Menu(mk("unicode"), mk("legacy"), mk("smart"), mk("off"), pystray.Menu.SEPARATOR,
+                        pystray.MenuItem("Word suggestions", lambda *_: toggle("suggestions"), checked=lambda _: cfg["suggestions"]),
+                        pystray.MenuItem("Key hints", lambda *_: toggle("key_hints"), checked=lambda _: cfg["key_hints"]),
                         pystray.MenuItem("Options...", options_dialog),
                         pystray.MenuItem("Converter (Unicode / Legacy)...", show_converter),
                         pystray.MenuItem("Help (key map)", show_help),

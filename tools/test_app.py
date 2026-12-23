@@ -12,6 +12,8 @@ def send(backspaces, text):
 app.send = send
 app.down = lambda vk: vk in held
 app.overlay.show_badge = lambda mode: None
+app.overlay.show_panel = lambda text: None
+app.after_modifiers = lambda fn, *a: fn(*a)
 app.focus_info = lambda: ("notepad.exe", "edit", 1)
 
 def key(vk):
@@ -53,6 +55,35 @@ check("per-app restore", app.cfg["mode"], "legacy")
 app.on_app_focus("explorer.exe")
 check("shell ignored", app.last_app, "a.exe")
 app.cfg["remember_per_app"] = False
+
+def fresh():
+    del typed[:]
+    app.reset_word()
+
+fresh(); app.set_mode("unicode")
+app.cfg["suggestions"] = True
+type_("sinh")
+check("suggestion offered", "සිංහල" in app.candidates or "සින්හල" in app.candidates, True)
+want_word = app.candidates[0]
+key(0x09)
+check("tab accepts", "".join(typed), want_word)
+app.cfg["suggestions"] = False
+
+fresh()
+type_("ammaa ")
+app.fix_word(); check("fix -> legacy", "".join(typed), app.engine.to_legacy("අම්මා") + " ")
+app.fix_word(); check("fix -> english", "".join(typed), "ammaa ")
+app.fix_word(); check("fix -> back", "".join(typed), "අම්මා ")
+
+fresh()
+type_("ka"); app.mouse_hook(-1, 0, 0); app.reset_word()
+check("click forgets the word", (app.buf, app.last_word), ("", None))
+
+app.suggest.learn("පරීක්ෂණය"); app.suggest.save()
+check("learned word saved", "පරීක්ෂණය" in open(app.WORDS_FILE, encoding="utf-8").read(), True)
+app.suggest.forget()
+check("forget", os.path.exists(app.WORDS_FILE), False)
+check("hint", app.suggest.hints("k").startswith("ක a"), True)
 
 print("app tests:", "OK" if not fails else "%d failed" % fails)
 sys.exit(1 if fails else 0)
