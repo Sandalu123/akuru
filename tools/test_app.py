@@ -102,5 +102,17 @@ check("translated", app.tr("Exit"), "පිටවන්න")
 check("untranslated falls back", app.tr("zzz"), "zzz")
 app.i18n.lang = "en"
 
+import paths
+check("normal config dir", paths.is_portable(), False)
+exe_dir = tempfile.mkdtemp(); open(os.path.join(exe_dir, "portable"), "w").close()
+real_exe = sys.executable
+sys.frozen, sys.executable = True, os.path.join(exe_dir, "Akuru.exe")
+check("portable config dir", paths.config_dir(), os.path.join(exe_dir, "AkuruData"))
+del sys.frozen; sys.executable = real_exe
+sys.path.insert(0, os.path.dirname(__file__))
+import make_winget
+files_ = make_winget.manifests("9.9.9", "AB")
+check("winget url", "v9.9.9/Akuru-Setup-9.9.9.exe" in files_["Sandalu123.Akuru.installer.yaml"], True)
+
 print("app tests:", "OK" if not fails else "%d failed" % fails)
 sys.exit(1 if fails else 0)

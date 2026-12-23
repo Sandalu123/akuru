@@ -45,6 +45,9 @@ Akuru is a lightweight Windows tray app for typing Sinhala anywhere. Type phonet
 Download `Akuru-Setup-X.Y.Z.exe` from the [Releases](../../releases) page and run it (no admin rights needed).
 Tick **Start with Windows** if you want it to launch at login. A portable `Akuru.exe` is attached to each release too.
 
+**Portable mode:** create an empty file named `portable` next to `Akuru.exe` (in a folder you can write to); settings
+and learned words are then kept in `AkuruData` beside it. "Start with Windows" still writes a registry entry.
+
 ## Usage
 Akuru runs in the system tray. Right-click the icon to switch mode, open **Help (key map)**, **Options** or **About**.
 
@@ -79,6 +82,11 @@ Switch with the tray menu or the shortcut (default `Ctrl+Alt+Space`). Modes can 
 Pushing the tag runs `.github/workflows/release.yml`: tests, PyInstaller build, Inno Setup installer, then a GitHub
 Release with `Akuru-Setup-X.Y.Z.exe`, the portable exe and the changelog section as notes. `ci.yml` runs the tests on every push/PR.
 The version lives only in `src/version.py`; `build.bat` and the installer read it from there.
+
+### winget
+Releases include `Akuru-winget-X.Y.Z.zip`. To publish, unzip it into a fork of
+[microsoft/winget-pkgs](https://github.com/microsoft/winget-pkgs) at `manifests/s/Sandalu123/Akuru/X.Y.Z/`
+and open a pull request.
 
 ## Help, About, icons
 Tray menu -> **Help (key map)** shows the phonetic key map (checked against the engine by

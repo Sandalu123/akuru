@@ -1,7 +1,7 @@
 # Roadmap
 
 Planned features, grouped into releases. Versions follow [Semantic Versioning](https://semver.org/):
-new features bump the minor number, fixes bump the patch number. Current release: **1.5.0**.
+new features bump the minor number, fixes bump the patch number. Current release: **1.6.0**.
 Update this file as items ship, and record what shipped in [CHANGELOG.md](CHANGELOG.md).
 
 Effort: S = a day or less, M = a few days, L = a week or more.
@@ -36,12 +36,13 @@ Effort: S = a day or less, M = a few days, L = a week or more.
 | First-run tutorial | S | Short interactive lesson on first launch |
 | Sinhala UI language | M | Translate menus and dialogs; language setting in Options |
 
-## v1.6.0 - Distribution
+## v1.6.0 - Distribution (portable mode and winget manifests shipped)
 | Feature | Effort | Notes |
 |---|---|---|
 | Portable mode | S | Keep settings beside the exe when a `portable` marker file is present |
 | winget manifest | S | Publish to the Windows Package Manager on each release |
-| Chocolatey / Microsoft Store packages | M | Optional, after winget |
+| *Not done:* submit to winget | S | Manual pull request to microsoft/winget-pkgs |
+| *Not done:* Chocolatey / Microsoft Store packages | M | Need publisher accounts |
 
 ## Ideas not yet scheduled
 - Tamil phonetic layout

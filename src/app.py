@@ -3,7 +3,7 @@ import tkinter as tk
 from tkinter import ttk, messagebox
 import pystray
 from PIL import Image, ImageDraw, ImageFont
-import engine, icons, helpdlg, convdlg, overlay, updates, winclip, reverse, suggest, theme, i18n, tutorial
+import engine, icons, helpdlg, convdlg, overlay, updates, winclip, reverse, suggest, theme, i18n, tutorial, paths
 from i18n import tr
 import time, webbrowser
 from tkinter import filedialog
@@ -12,9 +12,9 @@ from version import __version__ as VERSION
 
 APP = "Akuru"
 _APPDATA = os.environ.get("APPDATA", ".")
-CFG_DIR = os.path.join(_APPDATA, APP)
+CFG_DIR = paths.config_dir(APP)
 _OLD_DIR = os.path.join(_APPDATA, "SinhalaTyper")   # pre-rename settings folder
-if not os.path.exists(CFG_DIR) and os.path.isdir(_OLD_DIR):
+if not paths.is_portable() and not os.path.exists(CFG_DIR) and os.path.isdir(_OLD_DIR):
     import shutil
     try: shutil.copytree(_OLD_DIR, CFG_DIR)
     except Exception: pass

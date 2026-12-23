@@ -7,6 +7,12 @@ Add entries under **Unreleased** as you work. `python tools/bump_version.py <pat
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-12-23
+
+### Added
+- Portable mode: put an empty file named `portable` beside `Akuru.exe` to keep settings and learned words in `AkuruData` next to it.
+- Each release now includes winget manifests (`Akuru-winget-X.Y.Z.zip`). Akuru is not in the winget catalogue yet.
+
 ## [1.5.0] - 2026-12-23
 
 ### Added

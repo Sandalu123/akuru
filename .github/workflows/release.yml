@@ -37,6 +37,11 @@ jobs:
           if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress }
           & $iscc "/DAppVersion=$v" installer.iss
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: winget manifests
+        run: |
+          $v = "${{ github.ref_name }}".TrimStart("v")
+          python tools/make_winget.py $v "installer/Akuru-Setup-$v.exe" winget
+          Compress-Archive -Path winget/* -DestinationPath "Akuru-winget-$v.zip"
       - name: Release notes
         run: python tools/bump_version.py --notes ("${{ github.ref_name }}".TrimStart("v")) | Out-File -Encoding utf8 notes.md
       - name: Publish GitHub release
@@ -46,3 +51,4 @@ jobs:
           files: |
             installer/Akuru-Setup-*.exe
             dist/Akuru.exe
+            Akuru-winget-*.zip
