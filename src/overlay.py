@@ -16,6 +16,8 @@ user32 = ctypes.WinDLL("user32")
 user32.GetForegroundWindow.restype = wt.HWND
 user32.GetParent.restype = wt.HWND
 user32.GetParent.argtypes = [wt.HWND]
+user32.SetForegroundWindow.argtypes = [wt.HWND]
+user32.SetWindowPos.argtypes = [wt.HWND, wt.HWND, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int, wt.UINT]
 user32.ClientToScreen.argtypes = [wt.HWND, ctypes.POINTER(wt.POINT)]
 user32.GetWindowRect.argtypes = [wt.HWND, ctypes.POINTER(wt.RECT)]
 user32.GetWindowLongW.argtypes = [wt.HWND, ctypes.c_int]
@@ -25,6 +27,21 @@ class GTI(ctypes.Structure):
     _fields_ = [("cbSize", wt.DWORD), ("flags", wt.DWORD), ("hwndActive", wt.HWND), ("hwndFocus", wt.HWND),
                 ("hwndCapture", wt.HWND), ("hwndMenuOwner", wt.HWND), ("hwndMoveSize", wt.HWND),
                 ("hwndCaret", wt.HWND), ("rcCaret", wt.RECT)]
+
+class MONITORINFO(ctypes.Structure):
+    _fields_ = [("cbSize", wt.DWORD), ("rcMonitor", wt.RECT), ("rcWork", wt.RECT), ("dwFlags", wt.DWORD)]
+
+user32.MonitorFromPoint.restype = wt.HMONITOR
+user32.MonitorFromPoint.argtypes = [wt.POINT, wt.DWORD]
+user32.GetMonitorInfoW.argtypes = [wt.HMONITOR, ctypes.POINTER(MONITORINFO)]
+
+def on_screen(x, y, width, height):
+    """Move a window of this size so that all of it is inside the screen nearest to (x, y)."""
+    info = MONITORINFO(); info.cbSize = ctypes.sizeof(info)
+    if not user32.GetMonitorInfoW(user32.MonitorFromPoint(wt.POINT(x, y), 2), ctypes.byref(info)):
+        return x, y
+    area = info.rcWork
+    return (max(area.left, min(x, area.right - width)), max(area.top, min(y, area.bottom - height)))
 
 def caret_pos():
     """Screen (x, y) just below the text caret; falls back to the lower right of the active window
@@ -70,69 +87,95 @@ def _run():
     pump()
     root.mainloop()
 
+# TOOLWINDOW (no taskbar button) | NOACTIVATE (never takes focus) | TRANSPARENT (ignores the mouse) | LAYERED
+EX_POPUP = 0x80 | 0x08000000 | 0x20 | 0x80000
+HIDDEN_AT = "+-32000+-32000"
+
 class Popup:
-    """A borderless window that is shown without activating it and ignores the mouse."""
+    """A borderless window that is shown without activating it and ignores the mouse.
+
+    Tk rewrites the window styles when it first maps a window, and that first map activates it. So each pop-up is
+    mapped once, off screen, then styled, and from then on only moved: it is never withdrawn and mapped again."""
     def __init__(self, root):
         import tkinter as tk
         self.win = tk.Toplevel(root)
         self.win.withdraw()
         self.win.overrideredirect(True)
+        self.win.attributes("-toolwindow", True)     # set through Tk so the first map has no taskbar button
         self.win.attributes("-topmost", True)
+        self.win.attributes("-alpha", 0.0)
+        self.win.geometry(HIDDEN_AT)
+        before = user32.GetForegroundWindow()
+        self.win.deiconify()
         self.win.update_idletasks()
-        hwnd = user32.GetParent(self.win.winfo_id()) or self.win.winfo_id()
-        ex = user32.GetWindowLongW(hwnd, -20)
-        # NOACTIVATE | TOOLWINDOW | TRANSPARENT | LAYERED
-        user32.SetWindowLongW(hwnd, -20, ex | 0x08000000 | 0x80 | 0x20 | 0x80000)
+        self.hwnd = int(self.win.wm_frame(), 16)
+        user32.SetWindowLongW(self.hwnd, -20, user32.GetWindowLongW(self.hwnd, -20) | EX_POPUP)
+        if before and user32.GetForegroundWindow() == self.hwnd:
+            user32.SetForegroundWindow(before)       # give the keyboard straight back
         self.win.attributes("-alpha", 0.94)
         self._timer = None
 
     def show(self, x, y, ms=None):
-        self.win.geometry("+%d+%d" % (x, y))
-        self.win.deiconify()
+        self.win.update_idletasks()                  # so the size matches the new text
+        self.win.geometry("+%d+%d" % on_screen(x, y, self.win.winfo_reqwidth(), self.win.winfo_reqheight()))
+        # above other windows, without activating: NOSIZE | NOMOVE | NOACTIVATE
+        user32.SetWindowPos(self.hwnd, -1, 0, 0, 0, 0, 0x1 | 0x2 | 0x10)
         if self._timer:
             self.win.after_cancel(self._timer); self._timer = None
         if ms:
             self._timer = self.win.after(ms, self.hide)
 
     def hide(self):
-        self.win.withdraw()
+        self.win.geometry(HIDDEN_AT)
 
 BADGE = {"unicode": ("U", "#1e5ac8"), "legacy": ("L", "#1e8c46"), "smart": ("S", "#823caa"), "off": ("EN", "#6e6e6e")}
 _badge = None
+_panel = None
+
+def _make_badge(root):
+    global _badge
+    import tkinter as tk
+    if _badge is None:
+        _badge = Popup(root)
+        _badge.label = tk.Label(_badge.win, font=("Segoe UI", 9, "bold"), fg="white", padx=6, pady=1)
+        _badge.label.pack()
+    return _badge
+
+def _make_panel(root):
+    global _panel
+    import tkinter as tk
+    if _panel is None:
+        _panel = Popup(root)
+        _panel.label = tk.Label(_panel.win, font=("Nirmala UI", 11), justify="left", bg="#fffbe6",
+                                fg="#222", padx=8, pady=4, relief="solid", bd=1)
+        _panel.label.pack()
+    return _panel
+
+def prepare():
+    """Create the pop-ups at startup, so no window is ever created while you are typing."""
+    post(_make_badge)
+    post(_make_panel)
 
 def show_badge(mode):
     """Flash the mode letter next to the caret."""
     pos = caret_pos()
     def do(root):
-        global _badge
-        import tkinter as tk
-        if _badge is None:
-            _badge = Popup(root)
-            _badge.label = tk.Label(_badge.win, font=("Segoe UI", 9, "bold"), fg="white", padx=6, pady=1)
-            _badge.label.pack()
+        badge = _make_badge(root)
         text, color = BADGE[mode]
-        _badge.label.config(text=text, bg=color)
-        _badge.show(pos[0], pos[1], 1200)
+        badge.label.config(text=text, bg=color)
+        badge.show(pos[0], pos[1], 1200)
     post(do)
 
-_panel = None
-
 def show_panel(text):
-    """Suggestions / key hints below the caret. Empty text hides it."""
+    """Suggestions, meanings and key hints below the caret. Empty text hides it."""
     pos = caret_pos() if text else None
     def do(root):
-        global _panel
-        import tkinter as tk
-        if _panel is None:
-            _panel = Popup(root)
-            _panel.label = tk.Label(_panel.win, font=("Nirmala UI", 11), justify="left", bg="#fffbe6",
-                                    fg="#222", padx=8, pady=4, relief="solid", bd=1)
-            _panel.label.pack()
+        panel = _make_panel(root)
         if not text:
-            _panel.hide()
+            panel.hide()
             return
-        _panel.label.config(text=text)
-        _panel.show(pos[0], pos[1] + 18, 6000)
+        panel.label.config(text=text)
+        panel.show(pos[0], pos[1] + 18, 6000)
     post(do)
 
 def show_splash(logo, version, ms=1800):

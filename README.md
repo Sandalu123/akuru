@@ -81,7 +81,8 @@ Akuru runs in the system tray. Right-click the icon to switch mode, open **Help 
 - **Smart** - per-program rules; Sinhala only on the page of Word (Unicode) / CorelDRAW (Legacy), English elsewhere.
 - **English (off)** - normal keyboard.
 
-Switch with the tray menu or the shortcut (default `Ctrl+Alt+Space`). Modes can be disabled in Options.
+Switch with the tray menu or the shortcut (default `Ctrl+Alt+Space`). Modes can be disabled in Options ->
+**Modes & Smart**, and all shortcuts changed in Options -> **Shortcuts**.
 
 ## Layout
 - `src/engine.py` - phonetic transliteration and Unicode -> legacy conversion
@@ -94,6 +95,7 @@ Switch with the tray menu or the shortcut (default `Ctrl+Alt+Space`). Modes can 
 - `src/meanings.py`, `src/dictdlg.py` - downloaded meanings and the dictionary window
 - `src/updates.py`, `src/winclip.py` - update check and clipboard access
 - `tools/screenshots.py` - regenerates `docs/screenshots/`
+- `tools/test_*.py`, `tools/check_keymap.py` - tests run by `build.bat` and CI; `test_ui.py` opens the real windows
 - `tools/` - scripts used to verify the legacy output against helakuru.lk's converter
 
 ## Build
@@ -148,6 +150,10 @@ repository has no licence file, which is why it is not bundled. Not every word h
 
 The built-in word list comes from [kasunw22/sinhala-para-dict](https://github.com/kasunw22/sinhala-para-dict) (MIT,
 see `assets/dict/NOTICE.txt`) and is rebuilt with `tools/build_dictionary.py`.
+
+## Problems
+If a window does not open or misbehaves, look in `%APPDATA%\Akuru\errors.log` (or `AkuruData` in portable mode)
+and include it in a [bug report](https://github.com/Sandalu123/akuru/issues/new/choose).
 
 ## Converter
 Tray menu -> **Converter (Unicode / Legacy)...**. Choose a direction, then paste text or use **Convert files...** /

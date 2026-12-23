@@ -1,2 +1,2 @@
 """Single source of truth for the app version. Bump with tools/bump_version.py."""
-__version__ = "1.8.1"
+__version__ = "1.8.2"

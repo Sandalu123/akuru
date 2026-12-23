@@ -7,6 +7,12 @@ Add entries under **Unreleased** as you work. `python tools/bump_version.py <pat
 
 ## [Unreleased]
 
+## [1.8.2] - 2026-12-23
+
+### Fixed
+- Suggestion, meaning, key-hint and badge pop-ups no longer flash a button on the taskbar, and can no longer take the keyboard away from the program you are typing in.
+- Pop-ups near the edge of the screen are no longer cut off.
+
 ## [1.8.1] - 2026-12-23
 
 ### Fixed

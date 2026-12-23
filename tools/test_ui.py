@@ -37,8 +37,54 @@ meanings.folder = tempfile.mkdtemp()
 for name, data in (("sn2en.json", [{"word": "අම්මා", "definitions": ["mother"]}]), ("en2sn.json", [])):
     json.dump(data, open(os.path.join(meanings.folder, name), "w", encoding="utf-8"))
 
+import ctypes, ctypes.wintypes as wt, time
+user32 = ctypes.windll.user32
+user32.GetForegroundWindow.restype = wt.HWND
+user32.GetWindow.restype = wt.HWND
+user32.GetWindow.argtypes = [wt.HWND, wt.UINT]
+ENUM = ctypes.WINFUNCTYPE(wt.BOOL, wt.HWND, wt.LPARAM)
+
+def taskbar_windows():
+    """Windows of this process that Windows would give a taskbar button."""
+    found = []
+    def each(h, _):
+        pid = wt.DWORD(); user32.GetWindowThreadProcessId(wt.HWND(h), ctypes.byref(pid))
+        if pid.value == os.getpid() and user32.IsWindowVisible(wt.HWND(h)):
+            ex = user32.GetWindowLongW(wt.HWND(h), -20)
+            owned = user32.GetWindow(h, 4)
+            if ex & 0x40000 or not (ex & 0x80 or owned):
+                found.append(h)
+        return True
+    user32.EnumWindows(ENUM(each), 0)
+    return found
+
+# pop-ups must never show on the taskbar, not even for a moment
+seen, watching = set(), threading.Event()
+def watch():
+    while not watching.is_set():
+        seen.update(taskbar_windows()); time.sleep(0.002)
+watcher = threading.Thread(target=watch); watcher.start()
+overlay.prepare()
 overlay.show_splash(app.main_image(), "test", 300)
-overlay.show_badge("unicode")
+on_ui(lambda root: None); time.sleep(0.6)
+before = user32.GetForegroundWindow()
+for n in range(3):
+    overlay.show_badge("unicode"); overlay.show_panel("Tab  word %d" % n); time.sleep(0.2)
+    check("pop-up does not take focus", user32.GetForegroundWindow() == before)
+    overlay.show_panel(""); time.sleep(0.1)
+overlay.show_panel("Tab  a fairly long line of suggestions and meanings")
+time.sleep(0.3)
+def inside(root):
+    root.update()
+    w = overlay._panel.win
+    x, y = overlay.on_screen(10 ** 5, 10 ** 5, w.winfo_width(), w.winfo_height())
+    far = overlay.on_screen(10 ** 5, 10 ** 5, 0, 0)
+    return x + w.winfo_width() <= far[0] and y + w.winfo_height() <= far[1]
+check("pop-up stays on the screen", on_ui(inside))
+overlay.show_panel("")
+watching.set(); watcher.join()
+check("no pop-up on the taskbar (%d seen)" % len(seen), not seen)
+on_ui(lambda root: None)
 
 for theme_name in ("light", "dark", "light"):
     app.theme.mode = theme_name

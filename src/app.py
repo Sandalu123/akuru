@@ -758,6 +758,7 @@ def main():
     os.makedirs(CFG_DIR, exist_ok=True)
     mutex = kernel32.CreateMutexW(None, False, "AkuruSingleton")
     if ctypes.get_last_error() == 183: return
+    overlay.prepare()
     if cfg["show_splash"]:
         overlay.show_splash(main_image(), VERSION)
     threading.Thread(target=hook_thread, daemon=True).start()
