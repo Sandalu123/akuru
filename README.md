@@ -20,6 +20,15 @@ Switch with the tray menu or the shortcut (default `Ctrl+Alt+Space`). Modes can 
 ## Build
 `build.bat` (needs Python, `pystray`, `pillow`, `pyinstaller`; Inno Setup 6 for the installer).
 
+### Releasing
+1. Add entries under `## [Unreleased]` in `CHANGELOG.md` as you work.
+2. `python tools/bump_version.py patch` (or `minor` / `major` / `X.Y.Z`) - bumps `src/version.py` and dates the changelog section.
+3. `git commit -am "Release vX.Y.Z" && git tag vX.Y.Z && git push --follow-tags`
+
+Pushing the tag runs `.github/workflows/release.yml`: tests, PyInstaller build, Inno Setup installer, then a GitHub
+Release with `SinhalaTyper-Setup-X.Y.Z.exe`, the portable exe and the changelog section as notes. `ci.yml` runs the tests on every push/PR.
+The version lives only in `src/version.py`; `build.bat` and the installer read it from there.
+
 ## Help, About, icons
 Tray menu -> **Help (key map)** shows the phonetic key map (checked against the engine by
 `tools/check_keymap.py`), **About** shows the version and license. Options -> **Icons** lets you set

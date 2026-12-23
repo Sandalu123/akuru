@@ -6,7 +6,7 @@ from PIL import Image, ImageDraw, ImageFont
 import engine, icons, helpdlg, convdlg
 from tkinter import filedialog
 from PIL import ImageTk
-VERSION = "1.0.0"
+from version import __version__ as VERSION
 
 APP = "SinhalaTyper"
 CFG_DIR = os.path.join(os.environ.get("APPDATA", "."), APP)

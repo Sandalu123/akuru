@@ -1,13 +1,16 @@
 #ifndef SrcExe
 #define SrcExe "dist\SinhalaTyper.exe"
 #endif
+#ifndef AppVersion
+#define AppVersion "1.0.0"
+#endif
 [Setup]
 AppName=Sinhala Typer
-AppVersion=1.0
+AppVersion={#AppVersion}
 DefaultDirName={autopf}\SinhalaTyper
 DefaultGroupName=Sinhala Typer
 OutputDir=installer
-OutputBaseFilename=SinhalaTyper-Setup
+OutputBaseFilename=SinhalaTyper-Setup-{#AppVersion}
 Compression=lzma
 SetupIconFile=assets\app.ico
 LicenseFile=LICENSE
