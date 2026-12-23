@@ -29,7 +29,7 @@ jobs:
       - name: Build exe
         run: |
           python tools/make_icon.py
-          python -m PyInstaller --noconsole --onefile --name Akuru --icon assets/app.ico --add-data "LICENSE;." --add-data "assets/icons;assets/icons" --paths src src/app.py
+          python -m PyInstaller --noconsole --onefile --name Akuru --icon assets/app.ico --add-data "LICENSE;." --add-data "assets/icons;assets/icons" --add-data "assets/dict;assets/dict" --paths src src/app.py
       - name: Build installer
         run: |
           $v = "${{ github.ref_name }}".TrimStart("v")

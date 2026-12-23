@@ -7,6 +7,14 @@ Add entries under **Unreleased** as you work. `python tools/bump_version.py <pat
 
 ## [Unreleased]
 
+## [1.8.0] - 2026-12-23
+
+### Added
+- Splash screen at startup (can be turned off in Options).
+- Word suggestions now use a list of about 50,000 common Sinhala words from [sinhala-para-dict](https://github.com/kasunw22/sinhala-para-dict) (MIT), ranked by how often they are used.
+- **Show meanings**: the meaning of the word being typed appears under the cursor. Off by default.
+- **Dictionary...** window: look up Sinhala or English words. Meanings are downloaded once (about 11 MB, from [OSDB](https://github.com/ipmanlk/OSDB)) after you agree, then work offline.
+
 ## [1.7.0] - 2026-12-23
 
 ### Added

@@ -1,7 +1,7 @@
 # Roadmap
 
 Planned features, grouped into releases. Versions follow [Semantic Versioning](https://semver.org/):
-new features bump the minor number, fixes bump the patch number. Current release: **1.7.0**.
+new features bump the minor number, fixes bump the patch number. Current release: **1.8.0**.
 Update this file as items ship, and record what shipped in [CHANGELOG.md](CHANGELOG.md).
 
 Effort: S = a day or less, M = a few days, L = a week or more.
@@ -46,6 +46,9 @@ Effort: S = a day or less, M = a few days, L = a week or more.
 
 ## v1.7.0 - Updates (shipped)
 Daily update check and one-click **Update now**.
+
+## v1.8.0 - Dictionary (shipped)
+Splash screen, 50,000-word suggestions, optional meanings and a dictionary window.
 
 ## Ideas not yet scheduled
 - Tamil phonetic layout

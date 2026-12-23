@@ -3,7 +3,7 @@ import tkinter as tk
 from tkinter import ttk, messagebox
 import pystray
 from PIL import Image, ImageDraw, ImageFont
-import engine, icons, helpdlg, convdlg, overlay, updates, winclip, reverse, suggest, theme, i18n, tutorial, paths
+import engine, icons, helpdlg, convdlg, overlay, updates, winclip, reverse, suggest, theme, i18n, tutorial, paths, meanings, dictdlg
 from i18n import tr
 import time, webbrowser
 from tkinter import filedialog
@@ -27,7 +27,7 @@ DEFAULTS = {"mode": "unicode", "hotkey": "ctrl+alt+space", "start_mode": "unicod
             # (empty list = anything that is not a plain input box)
             "smart_rules": {"winword.exe": {"mode": "unicode", "classes": ["_WwG"]},
                             "coreldrw.exe": {"mode": "legacy", "classes": []}},
-            "show_indicator": True, "check_updates": True, "clip_hotkey": "ctrl+alt+v", "clip_back_hotkey": "ctrl+alt+u",
+            "meanings": False, "show_splash": True, "show_indicator": True, "check_updates": True, "clip_hotkey": "ctrl+alt+v", "clip_back_hotkey": "ctrl+alt+u",
             "remember_per_app": False, "suggestions": False, "key_hints": False, "fix_hotkey": "ctrl+alt+z",
             "layout": "phonetic", "theme": "system", "language": "en", "tutorial_seen": False, "app_modes": {}}
 MODES = ["unicode", "legacy", "smart", "off"]
@@ -50,6 +50,9 @@ cfg = load()
 cfg["modes"] = {**DEFAULTS["modes"], **cfg.get("modes", {})}
 WORDS_FILE = os.path.join(CFG_DIR, "words.json")
 suggest.load(WORDS_FILE)
+meanings.folder = os.path.join(CFG_DIR, "dictionary")
+if cfg["meanings"]:
+    meanings.load_in_background()
 theme.mode, i18n.lang = cfg["theme"], cfg["language"]
 def enabled():
     return [m for m in MODES if cfg["modes"].get(m, True)] or ["off"]
@@ -328,7 +331,7 @@ def render(roman, form, mode):
 
 def drop_panel():
     global candidates
-    if candidates or cfg["key_hints"]:
+    if candidates or cfg["key_hints"] or cfg["meanings"]:
         overlay.show_panel("")
     candidates = []
 
@@ -344,9 +347,15 @@ def update_panel():
     candidates = suggest.lookup(to_uni(buf)) if cfg["suggestions"] else []
     lines = ["%s  %s" % ("Tab" if i == 0 else "Ctrl+%d" % (i + 1), w) for i, w in enumerate(candidates)]
     hint = suggest.hints(buf) if cfg["key_hints"] and cfg["layout"] == "phonetic" else ""
+    if cfg["meanings"]:
+        for word in [to_uni(buf)] + candidates[:1]:     # the typed word, else the first suggestion
+            found = meanings.lookup(word)
+            if found:
+                lines.append("%s = %s" % (word, ", ".join(found)))
+                break
     if hint:
         lines.append(hint)
-    if cfg["suggestions"] or cfg["key_hints"]:
+    if cfg["suggestions"] or cfg["key_hints"] or cfg["meanings"]:
         overlay.show_panel("\n".join(lines))
 
 def accept(index):
@@ -534,7 +543,7 @@ def options_dialog(*_):
         au = tk.BooleanVar(value=cfg["autostart"]); cb2 = tk.StringVar(value=cfg["clip_back_hotkey"]); fx = tk.StringVar(value=cfg["fix_hotkey"]); sg = tk.BooleanVar(value=cfg["suggestions"]); kh = tk.BooleanVar(value=cfg["key_hints"]); lf = tk.StringVar(value=cfg["legacy_font"])
         mv = {m: tk.BooleanVar(value=cfg["modes"].get(m, True)) for m in MODES}
         si = tk.BooleanVar(value=cfg["show_indicator"]); cu = tk.BooleanVar(value=cfg["check_updates"])
-        rp = tk.BooleanVar(value=cfg["remember_per_app"]); ck = tk.StringVar(value=cfg["clip_hotkey"])
+        rp = tk.BooleanVar(value=cfg["remember_per_app"]); sp = tk.BooleanVar(value=cfg["show_splash"]); mn = tk.BooleanVar(value=cfg["meanings"]); ck = tk.StringVar(value=cfg["clip_hotkey"])
         # ---- General
         ttk.Label(gen, text=tr("Switch-mode shortcut (cycles through the enabled modes):")).grid(row=0, column=0, columnspan=2, sticky="w")
         e = ttk.Entry(gen, textvariable=hk, width=28, state="readonly"); e.grid(row=1, column=0, sticky="w", pady=4)
@@ -577,7 +586,9 @@ def options_dialog(*_):
                                                     ("Language:", la, ("en", "si"))), 15):
             ttk.Label(gen, text=tr(label)).grid(row=row, column=0, sticky="w", pady=(6, 0))
             ttk.Combobox(gen, textvariable=var, values=values, state="readonly", width=12).grid(row=row, column=1, sticky="w", pady=(6, 0))
-        bar0 = ttk.Frame(gen); bar0.grid(row=18, column=0, columnspan=2, sticky="w", pady=(14, 0))
+        ttk.Checkbutton(gen, text=tr("Show the splash screen at startup"), variable=sp).grid(row=18, column=0, columnspan=2, sticky="w", pady=(6, 0))
+        ttk.Checkbutton(gen, text=tr("Show meanings of words"), variable=mn).grid(row=19, column=0, columnspan=2, sticky="w")
+        bar0 = ttk.Frame(gen); bar0.grid(row=20, column=0, columnspan=2, sticky="w", pady=(14, 0))
         ttk.Button(bar0, text=tr("Help (key map)"), command=show_help).pack(side="left")
         ttk.Button(bar0, text="About / License", command=show_about).pack(side="left", padx=8)
         # ---- Modes & Smart
@@ -661,9 +672,11 @@ def options_dialog(*_):
             if cfg["mode"] not in enabled(): set_mode(enabled()[0])
             if sm.get() not in enabled(): sm.set(enabled()[0])
             cfg.update(hotkey=hk.get(), start_mode=sm.get(), autostart=au.get(), legacy_font=lf.get(),
-                       show_indicator=si.get(), check_updates=cu.get(), remember_per_app=rp.get(), clip_hotkey=ck.get(), clip_back_hotkey=cb2.get(), fix_hotkey=fx.get(), layout=ly.get(), theme=th.get(), language=la.get(), suggestions=sg.get(), key_hints=kh.get())
+                       show_indicator=si.get(), check_updates=cu.get(), remember_per_app=rp.get(), clip_hotkey=ck.get(), clip_back_hotkey=cb2.get(), fix_hotkey=fx.get(), show_splash=sp.get(), layout=ly.get(), theme=th.get(), language=la.get(), suggestions=sg.get(), key_hints=kh.get())
             theme.mode, i18n.lang = cfg["theme"], cfg["language"]
             reset_word(); save(); set_autostart(cfg["autostart"]); refresh_icon(); r.destroy()
+            if mn.get() != cfg["meanings"]:
+                set_meanings(mn.get())
         b = ttk.Frame(r); b.pack(pady=10, anchor="e", padx=12)
         ttk.Button(b, text=tr("Save"), command=ok).pack(side="left", padx=4)
         ttk.Button(b, text=tr("Cancel"), command=r.destroy).pack(side="left")
@@ -695,6 +708,50 @@ def show_tutorial(*_):
 def quit_app(ic, *_):
     suggest.save(); ic.stop(); os._exit(0)
 
+def ask(message):
+    # yes/no, on top of other windows
+    return ctypes.windll.user32.MessageBoxW(None, message, "Akuru", 0x4 | 0x20 | 0x40000 | 0x10000) == 6
+
+fetching = threading.Lock()
+
+def get_dictionary():
+    """Make sure the meanings data is here, asking before the first download."""
+    if meanings.available():
+        meanings.load()
+        return True
+    if not fetching.acquire(blocking=False):
+        return False
+    try:
+        if not ask("Meanings need a dictionary of about %d MB from github.com/ipmanlk/OSDB.\n"
+                   "It is downloaded once and then works offline.\n\nDownload it now?" % meanings.SIZE_MB):
+            return False
+        notify("Downloading the dictionary...")
+        meanings.download()
+        meanings.load()
+        notify("The dictionary is ready.")
+        return True
+    except Exception as ex:
+        notify("The dictionary download failed: %s" % ex)
+        return False
+    finally:
+        fetching.release()
+
+def set_meanings(on):
+    def run():
+        cfg["meanings"] = bool(on) and get_dictionary()
+        drop_panel()
+        overlay.show_panel("")
+        save()
+        if icon:
+            icon.update_menu()
+    threading.Thread(target=run, daemon=True).start()
+
+def show_dictionary(*_):
+    def run():
+        if get_dictionary():
+            dictdlg.open_dictionary(main_image, to_uni)
+    threading.Thread(target=run, daemon=True).start()
+
 def toggle(key):
     cfg[key] = not cfg[key]
     drop_panel()
@@ -709,11 +766,15 @@ def main():
     global icon
     mutex = kernel32.CreateMutexW(None, False, "AkuruSingleton")
     if ctypes.get_last_error() == 183: return
+    if cfg["show_splash"]:
+        overlay.show_splash(main_image(), VERSION)
     threading.Thread(target=hook_thread, daemon=True).start()
     threading.Thread(target=focus_watcher, daemon=True).start()
     threading.Thread(target=update_watcher, daemon=True).start()
     menu = pystray.Menu(mk("unicode"), mk("legacy"), mk("smart"), mk("off"), pystray.Menu.SEPARATOR,
                         pystray.MenuItem(lambda _: tr("Word suggestions"), lambda *_: toggle("suggestions"), checked=lambda _: cfg["suggestions"]),
+                        pystray.MenuItem(lambda _: tr("Show meanings"), lambda *_: set_meanings(not cfg["meanings"]), checked=lambda _: cfg["meanings"]),
+                        pystray.MenuItem(lambda _: tr("Dictionary..."), show_dictionary),
                         pystray.MenuItem(lambda _: tr("Key hints"), lambda *_: toggle("key_hints"), checked=lambda _: cfg["key_hints"]),
                         pystray.MenuItem(lambda _: tr("Options..."), options_dialog),
                         pystray.MenuItem(lambda _: tr("Converter (Unicode / Legacy)..."), show_converter),

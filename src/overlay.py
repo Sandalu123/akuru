@@ -123,3 +123,20 @@ def show_panel(text):
         _panel.label.config(text=text)
         _panel.show(pos[0], pos[1] + 18, 6000)
     post(do)
+
+def show_splash(logo, version, ms=1800):
+    """Centred logo and name while Akuru starts. It never takes focus."""
+    def do(root):
+        import tkinter as tk
+        from PIL import ImageTk
+        p = Popup(root)
+        box = tk.Frame(p.win, bg="#2b1b4d", padx=56, pady=28); box.pack()
+        p.win.image = ImageTk.PhotoImage(logo.resize((112, 112)), master=root)   # kept alive by the window
+        tk.Label(box, image=p.win.image, bg="#2b1b4d").pack()
+        tk.Label(box, text="Akuru", font=("Segoe UI", 22, "bold"), fg="white", bg="#2b1b4d").pack(pady=(10, 0))
+        tk.Label(box, text="Version %s" % version, font=("Segoe UI", 9), fg="#cbbcf0", bg="#2b1b4d").pack()
+        p.win.update_idletasks()
+        p.show((root.winfo_screenwidth() - p.win.winfo_reqwidth()) // 2,
+               (root.winfo_screenheight() - p.win.winfo_reqheight()) // 2)
+        root.after(ms, p.win.destroy)
+    post(do)

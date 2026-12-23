@@ -62,8 +62,8 @@ def fresh():
 
 fresh(); app.set_mode("unicode")
 app.cfg["suggestions"] = True
-type_("sinh")
-check("suggestion offered", "සිංහල" in app.candidates or "සින්හල" in app.candidates, True)
+type_("sixh")
+check("suggestion offered", "සිංහල" in app.candidates, True)
 want_word = app.candidates[0]
 key(0x09)
 check("tab accepts", "".join(typed), want_word)
@@ -143,6 +143,38 @@ check("portable copy opens page", (opened, ran), ([updates.PAGE], []))
 updates.is_installed = lambda: True
 app.update_now()
 check("installed copy runs installer and quits", (len(ran), len(quit_)), (1, 1))
+
+top = app.suggest.lookup(app.engine.transliterate("sa"))
+check("common words suggested", "\u0dc3\u0dc4" in top, True)
+import time, meanings, json
+t = time.perf_counter()
+for _ in range(50):
+    app.suggest.lookup(app.engine.transliterate("ka"))
+check("lookup is fast enough for the keyboard hook", (time.perf_counter() - t) / 50 < 0.05, True)
+meanings.folder = tempfile.mkdtemp()
+check("not downloaded yet", meanings.available(), False)
+def put(name, data):
+    json.dump(data, open(os.path.join(meanings.folder, name), "w", encoding="utf-8"))
+put("sn2en.json", [{"word": "අම්මා", "definitions": ["mum"]}])
+put("en2sn.json", [{"word": "Mother", "definitions": ["අම්මා"]}])
+meanings.load()
+check("sinhala meaning", meanings.lookup("අම්මා"), ["mum", "Mother"])
+check("english meaning", meanings.lookup("mother"), ["අම්මා"])
+shown_panel = []
+app.overlay.show_panel = shown_panel.append
+fresh(); app.set_mode("unicode"); app.cfg["meanings"] = True
+type_("ammaa")
+check("meaning shown while typing", "mum" in shown_panel[-1], True)
+app.cfg["meanings"] = False
+import io, urllib.request
+real = urllib.request.urlopen
+urllib.request.urlopen = lambda *a, **k: io.BytesIO(b"tampered")
+meanings.folder = tempfile.mkdtemp()
+try:
+    meanings.download(); check("bad download refused", "accepted", "refused")
+except ValueError:
+    check("nothing kept", meanings.available(), False)
+urllib.request.urlopen = real
 
 print("app tests:", "OK" if not fails else "%d failed" % fails)
 sys.exit(1 if fails else 0)

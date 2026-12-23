@@ -31,6 +31,8 @@ Akuru is a lightweight Windows tray app for typing Sinhala anywhere. Type phonet
 - **Key hints** (optional) - beginners see which vowel keys make which letters as they type.
 - **Two layouts** - phonetic (Singlish) or Wijesekara.
 - **Sinhala or English interface**, **dark mode** and a first-run **tutorial**.
+- **Meanings and dictionary** (optional) - see what a word means while typing, or look it up in either direction.
+- **Splash screen** at startup, which you can turn off.
 - **Customizable** - set your own icons per mode and choose which modes are enabled.
 
 ## Screenshots
@@ -89,6 +91,7 @@ Switch with the tray menu or the shortcut (default `Ctrl+Alt+Space`). Modes can 
 - `src/reverse.py`, `src/files.py` - legacy -> Unicode and file conversion
 - `src/suggest.py` - word suggestions and key hints
 - `src/theme.py`, `src/i18n.py`, `src/tutorial.py` - appearance, translations, first-run lesson
+- `src/meanings.py`, `src/dictdlg.py` - downloaded meanings and the dictionary window
 - `src/updates.py`, `src/winclip.py` - update check and clipboard access
 - `tools/screenshots.py` - regenerates `docs/screenshots/`
 - `tools/` - scripts used to verify the legacy output against helakuru.lk's converter
@@ -127,7 +130,7 @@ Options -> General:
 
 ## Suggestions and key hints
 Turn them on from the tray menu or Options. In the list, `Tab` takes the first word, `Ctrl+2`...`Ctrl+5` the others
-and `Esc` closes it. The starter list is small; it improves as you type. Learned words are saved in
+and `Esc` closes it. About 50,000 common words are built in, and the words you use move to the top. Learned words are saved in
 `%APPDATA%\Akuru\words.json` and **Forget learned words** deletes them. Nothing is uploaded.
 Some apps do not report the cursor position; the list then appears at the lower right of the window.
 
@@ -136,6 +139,15 @@ When a newer release exists you get a notification and **Update now** appears in
 installer from this repository, checks its SHA-256, closes Akuru and opens the installer. A portable copy opens the
 download page instead. **Check for updates** checks at once. Untick **Check for updates automatically** in Options
 to stop the startup and daily checks.
+
+## Meanings and dictionary
+Turn on **Show meanings** in the tray menu to see the meaning of the word you are typing, or open **Dictionary...**
+to search Sinhala, English or Singlish. The first time, Akuru asks before downloading about 11 MB from
+[ipmanlk/OSDB](https://github.com/ipmanlk/OSDB); after that it works offline. That data is not part of Akuru and its
+repository has no licence file, which is why it is not bundled. Not every word has a meaning.
+
+The built-in word list comes from [kasunw22/sinhala-para-dict](https://github.com/kasunw22/sinhala-para-dict) (MIT,
+see `assets/dict/NOTICE.txt`) and is rebuilt with `tools/build_dictionary.py`.
 
 ## Converter
 Tray menu -> **Converter (Unicode / Legacy)...**. Choose a direction, then paste text or use **Convert files...** /
