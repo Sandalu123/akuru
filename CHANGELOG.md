@@ -7,6 +7,8 @@ Add entries under **Unreleased** as you work. `python tools/bump_version.py <pat
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-23
+
 ### Changed
 - Project renamed from Sinhala Typer to Akuru (new exe, installer and Start Menu names; existing settings are copied over on first run).
 - License is Apache 2.0.
