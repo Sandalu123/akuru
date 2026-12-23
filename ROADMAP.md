@@ -1,7 +1,7 @@
 # Roadmap
 
 Planned features, grouped into releases. Versions follow [Semantic Versioning](https://semver.org/):
-new features bump the minor number, fixes bump the patch number. Current release: **1.2.0**.
+new features bump the minor number, fixes bump the patch number. Current release: **1.3.0**.
 Update this file as items ship, and record what shipped in [CHANGELOG.md](CHANGELOG.md).
 
 Effort: S = a day or less, M = a few days, L = a week or more.
@@ -14,12 +14,12 @@ Effort: S = a day or less, M = a few days, L = a week or more.
 | Clipboard converter hotkey | S | One shortcut converts the clipboard between Unicode and legacy without opening a window |
 | Per-app mode memory | M | Remember the last mode used in each program and restore it on focus; builds on the Smart rules |
 
-## v1.3.0 - Conversion both ways
+## v1.3.0 - Conversion both ways (shipped)
 | Feature | Effort | Notes |
 |---|---|---|
 | Legacy -> Unicode converter | L | Reverse of the current converter; add as a second tab in the converter window; needs regression tests like `tools/test_legacy.py` |
 | Batch file conversion | M | Convert `.txt` (then `.docx`) files or folders in either direction |
-| More legacy font families | M | Extend the glyph tables beyond FM Abhaya / Malithi (e.g. Kaputa, DL-Manel); selectable in Options |
+| *Moved to unscheduled:* more legacy font families | M | Needs verified glyph tables and sample text for each family. Extend the glyph tables beyond FM Abhaya / Malithi (e.g. Kaputa, DL-Manel); selectable in Options |
 
 ## v1.4.0 - Faster typing
 | Feature | Effort | Notes |

@@ -3,7 +3,7 @@ import tkinter as tk
 from tkinter import ttk, messagebox
 import pystray
 from PIL import Image, ImageDraw, ImageFont
-import engine, icons, helpdlg, convdlg, overlay, updates, winclip
+import engine, icons, helpdlg, convdlg, overlay, updates, winclip, reverse
 import time, webbrowser
 from tkinter import filedialog
 from PIL import ImageTk
@@ -26,7 +26,7 @@ DEFAULTS = {"mode": "unicode", "hotkey": "ctrl+alt+space", "start_mode": "unicod
             # (empty list = anything that is not a plain input box)
             "smart_rules": {"winword.exe": {"mode": "unicode", "classes": ["_WwG"]},
                             "coreldrw.exe": {"mode": "legacy", "classes": []}},
-            "show_indicator": True, "check_updates": True, "clip_hotkey": "ctrl+alt+v",
+            "show_indicator": True, "check_updates": True, "clip_hotkey": "ctrl+alt+v", "clip_back_hotkey": "ctrl+alt+u",
             "remember_per_app": False, "app_modes": {}}
 MODES = ["unicode", "legacy", "smart", "off"]
 LABEL = {"unicode": "Sinhala Unicode", "legacy": "Sinhala Legacy font", "smart": "Smart (Word / CorelDRAW page only)",
@@ -226,6 +226,15 @@ def convert_clipboard():
     if winclip.set_text(out):
         notify("Clipboard converted to legacy font text.")
 
+def convert_clipboard_back():
+    text = winclip.get_text()
+    if not text:
+        return notify("The clipboard has no text.")
+    if any("\u0d80" <= c <= "\u0dff" for c in text):
+        return notify("The clipboard is already Unicode Sinhala.")
+    if winclip.set_text(reverse.to_unicode(text)):
+        notify("Clipboard converted to Unicode.")
+
 def notify(message, title="Akuru"):
     if icon:
         try: icon.notify(message, title)
@@ -272,6 +281,9 @@ def hook(nCode, wParam, lParam):
                 return 1
             if hotkey_matches(cfg["clip_hotkey"], vk, want):
                 threading.Thread(target=convert_clipboard, daemon=True).start()
+                return 1
+            if hotkey_matches(cfg["clip_back_hotkey"], vk, want):
+                threading.Thread(target=convert_clipboard_back, daemon=True).start()
                 return 1
             global eff
             eff, fhw = effective_mode()
@@ -354,7 +366,7 @@ def options_dialog(*_):
         mod = ttk.Frame(nb, padding=14); nb.add(mod, text="Modes & Smart")
         ico = ttk.Frame(nb, padding=14); nb.add(ico, text="Icons")
         hk = tk.StringVar(value=cfg["hotkey"]); sm = tk.StringVar(value=cfg["start_mode"])
-        au = tk.BooleanVar(value=cfg["autostart"]); lf = tk.StringVar(value=cfg["legacy_font"])
+        au = tk.BooleanVar(value=cfg["autostart"]); cb2 = tk.StringVar(value=cfg["clip_back_hotkey"]); lf = tk.StringVar(value=cfg["legacy_font"])
         mv = {m: tk.BooleanVar(value=cfg["modes"].get(m, True)) for m in MODES}
         si = tk.BooleanVar(value=cfg["show_indicator"]); cu = tk.BooleanVar(value=cfg["check_updates"])
         rp = tk.BooleanVar(value=cfg["remember_per_app"]); ck = tk.StringVar(value=cfg["clip_hotkey"])
@@ -371,7 +383,7 @@ def options_dialog(*_):
             if ev.state & 0x1: parts.append("shift")
             if not parts: return "break"
             parts.append("space" if ks == "space" else ks)
-            (ck if ev.widget is e2h else hk).set("+".join(parts)); return "break"
+            (ck if ev.widget is e2h else cb2 if ev.widget is e3h else hk).set("+".join(parts)); return "break"
         e.bind("<KeyPress>", cap)
         ttk.Label(gen, text="Startup mode:").grid(row=2, column=0, sticky="w", pady=(10, 0))
         ttk.Combobox(gen, textvariable=sm, values=MODES, state="readonly", width=12).grid(row=2, column=1, sticky="w", pady=(10, 0))
@@ -385,7 +397,10 @@ def options_dialog(*_):
         ttk.Checkbutton(gen, text="Show the mode badge next to the text cursor", variable=si).grid(row=7, column=0, columnspan=2, sticky="w", pady=(10, 0))
         ttk.Checkbutton(gen, text="Remember the mode for each program", variable=rp).grid(row=8, column=0, columnspan=2, sticky="w")
         ttk.Checkbutton(gen, text="Check for updates when Akuru starts", variable=cu).grid(row=9, column=0, columnspan=2, sticky="w")
-        bar0 = ttk.Frame(gen); bar0.grid(row=10, column=0, columnspan=2, sticky="w", pady=(14, 0))
+        ttk.Label(gen, text="Convert clipboard back to Unicode:").grid(row=10, column=0, sticky="w", pady=(10, 0))
+        e3h = ttk.Entry(gen, textvariable=cb2, width=16, state="readonly"); e3h.grid(row=10, column=1, sticky="w", pady=(10, 0))
+        e3h.bind("<KeyPress>", cap)
+        bar0 = ttk.Frame(gen); bar0.grid(row=11, column=0, columnspan=2, sticky="w", pady=(14, 0))
         ttk.Button(bar0, text="Help (key map)", command=show_help).pack(side="left")
         ttk.Button(bar0, text="About / License", command=show_about).pack(side="left", padx=8)
         # ---- Modes & Smart
@@ -469,7 +484,7 @@ def options_dialog(*_):
             if cfg["mode"] not in enabled(): set_mode(enabled()[0])
             if sm.get() not in enabled(): sm.set(enabled()[0])
             cfg.update(hotkey=hk.get(), start_mode=sm.get(), autostart=au.get(), legacy_font=lf.get(),
-                       show_indicator=si.get(), check_updates=cu.get(), remember_per_app=rp.get(), clip_hotkey=ck.get())
+                       show_indicator=si.get(), check_updates=cu.get(), remember_per_app=rp.get(), clip_hotkey=ck.get(), clip_back_hotkey=cb2.get())
             save(); set_autostart(cfg["autostart"]); refresh_icon(); r.destroy()
         b = ttk.Frame(r); b.pack(pady=10, anchor="e", padx=12)
         ttk.Button(b, text="Save", command=ok).pack(side="left", padx=4)
@@ -511,7 +526,7 @@ def main():
     threading.Thread(target=focus_watcher, daemon=True).start()
     menu = pystray.Menu(mk("unicode"), mk("legacy"), mk("smart"), mk("off"), pystray.Menu.SEPARATOR,
                         pystray.MenuItem("Options...", options_dialog),
-                        pystray.MenuItem("Unicode → Legacy converter...", show_converter),
+                        pystray.MenuItem("Converter (Unicode / Legacy)...", show_converter),
                         pystray.MenuItem("Help (key map)", show_help),
                         pystray.MenuItem("Check for updates", lambda *_: threading.Thread(
                             target=check_updates, args=(True,), daemon=True).start()),

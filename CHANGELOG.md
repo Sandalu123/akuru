@@ -7,6 +7,17 @@ Add entries under **Unreleased** as you work. `python tools/bump_version.py <pat
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-23
+
+### Added
+- Legacy -> Unicode conversion in the converter window. Text inside `$*$` markers is kept as English.
+- Convert `.txt` and `.docx` files, one or a whole folder, in either direction. Originals are left untouched.
+- `Ctrl+Alt+U` converts legacy text on the clipboard to Unicode.
+
+### Known limits
+- English that is not inside `$*$` markers cannot be told apart from legacy glyph codes when converting text to Unicode.
+- In Word files, only text whose font is set directly to an FM or DL font is converted to Unicode (fonts inherited from styles are skipped).
+
 ## [1.2.0] - 2026-12-23
 
 ### Added

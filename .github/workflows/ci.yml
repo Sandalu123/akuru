@@ -14,3 +14,5 @@ jobs:
       - run: python tools/check_keymap.py
       - run: python tools/test_legacy.py
       - run: python tools/test_app.py
+      - run: python tools/test_reverse.py
+      - run: python tools/test_files.py

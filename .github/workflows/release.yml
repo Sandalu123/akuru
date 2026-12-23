@@ -22,6 +22,10 @@ jobs:
           python tools/test_legacy.py
           python tools/test_app.py
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python tools/test_reverse.py
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python tools/test_files.py
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - name: Build exe
         run: |
           python tools/make_icon.py
