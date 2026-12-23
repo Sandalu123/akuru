@@ -40,6 +40,7 @@ SI = {
     "Dictionary": "ශබ්දකෝෂය",
     "Type a Sinhala or English word, or Singlish such as ammaa.": "සිංහල හෝ ඉංග්‍රීසි වචනයක්, නැතහොත් ammaa වැනි Singlish ටයිප් කරන්න.",
     "No meaning found.": "තේරුමක් හමු නොවීය.",
+    "Shortcuts": "කෙටිමං",
     "Update now": "දැන් යාවත්කාලීන කරන්න",
     "Suggest words while typing (learns your words, stored only on this PC)": "ටයිප් කරන විට වචන යෝජනා කරන්න (මෙම පරිගණකයේ පමණක් සුරැකේ)",
     "Show key hints for beginners": "ආධුනිකයන්ට යතුරු ඉඟි පෙන්වන්න",

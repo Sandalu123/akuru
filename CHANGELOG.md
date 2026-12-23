@@ -7,6 +7,13 @@ Add entries under **Unreleased** as you work. `python tools/bump_version.py <pat
 
 ## [Unreleased]
 
+## [1.8.1] - 2026-12-23
+
+### Fixed
+- 1.8.0: the Options window did not open and the Dictionary search did nothing. Every window now runs on one UI thread.
+- The Options window was too tall for small or scaled screens; shortcuts have their own tab.
+- Errors in Akuru's windows are now written to `errors.log` in the settings folder.
+
 ## [1.8.0] - 2026-12-23
 
 ### Added

@@ -1,30 +1,34 @@
-"""Help (key map) and About windows. Each opens in its own Tk thread and only one of each at a time."""
-import os, sys, threading
+"""Help (key map) and About windows. All run on the UI thread (see overlay.py), one of each at a time."""
+import os, sys
 import tkinter as tk
 from tkinter import ttk
 from PIL import ImageTk
-import engine, keymap, theme
+import engine, keymap, theme, overlay
 
-_open = set()
+_open = {}      # key -> window
 
 def resource(name):
     base = getattr(sys, "_MEIPASS", os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
     return os.path.join(base, name)
 
 def _window(key, title, build, icon_img):
-    if key in _open: return
-    _open.add(key)
-    def run():
-        r = tk.Tk(); r.title(title)
+    """Open a dialog on the UI thread, or bring it forward if it is already open."""
+    def do(root):
+        r = _open.get(key)
+        if r is not None and r.winfo_exists():
+            r.deiconify(); r.lift(); r.focus_force()
+            return
+        r = _open[key] = tk.Toplevel(root)
+        r.title(title)
         try:
-            r._ico = ImageTk.PhotoImage(icon_img().resize((32, 32)))
-            r.iconphoto(True, r._ico)
+            r._ico = ImageTk.PhotoImage(icon_img().resize((32, 32)), master=r)
+            r.iconphoto(False, r._ico)
         except Exception:
-            pass
+            overlay.log_error()
         theme.apply(r)
         build(r)
-        r.mainloop(); _open.discard(key)
-    threading.Thread(target=run, daemon=True).start()
+        r.lift(); r.focus_force()
+    overlay.post(do)
 
 def open_help(hotkey, icon_img):
     def build(r):
@@ -67,7 +71,7 @@ def open_about(version, icon_img):
     def build(r):
         r.geometry("560x520"); r.resizable(False, False)
         top = ttk.Frame(r, padding=12); top.pack(fill="x")
-        r._big = ImageTk.PhotoImage(icon_img().resize((64, 64)))
+        r._big = ImageTk.PhotoImage(icon_img().resize((64, 64)), master=r)
         tk.Label(top, image=r._big).pack(side="left", padx=(0, 12))
         info = ttk.Frame(top); info.pack(side="left")
         tk.Label(info, text="Akuru", font=("Segoe UI", 16, "bold")).pack(anchor="w")

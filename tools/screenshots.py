@@ -76,14 +76,9 @@ else:
 # ---- Options window: modes + Smart-mode per-program rules (default settings, not the user's)
 import app
 app.cfg = copy.deepcopy(app.DEFAULTS); app.theme.mode = "light"; app.i18n.lang = "en"
-class _T:
-    def __init__(self, target, daemon=None): self.t = target
-    def start(self): self.t()
-app.threading.Thread = _T
-def _main(self):
-    prep(self)
-    for nb in find(self, ttk.Notebook): nb.select(1)
-    grab(self, "options-smart.png")
-tk.Tk.mainloop = _main
 app.options_dialog()
+t, b = caps["options"]
+def options_tab(r):
+    for nb in find(r, ttk.Notebook): nb.select(1)
+window(t, b, "options-smart.png", options_tab)
 print("done")

@@ -50,6 +50,7 @@ cfg = load()
 cfg["modes"] = {**DEFAULTS["modes"], **cfg.get("modes", {})}
 WORDS_FILE = os.path.join(CFG_DIR, "words.json")
 suggest.load(WORDS_FILE)
+overlay.log_path = os.path.join(CFG_DIR, "errors.log")
 meanings.folder = os.path.join(CFG_DIR, "dictionary")
 if cfg["meanings"]:
     meanings.load_in_background()
@@ -522,21 +523,12 @@ def refresh_icon():
         icon.title = "Akuru – " + tr(LABEL[cfg["mode"]])
         icon.update_menu()
 
-dlg_open = False
 def options_dialog(*_):
-    global dlg_open
-    if dlg_open: return
-    dlg_open = True
-    def run():
-        global dlg_open
-        r = tk.Tk(); r.title("Akuru – " + tr("Options...").rstrip(".")); r.resizable(False, False)
-        theme.apply(r)
-        try:
-            r._ico = ImageTk.PhotoImage(main_image().resize((32, 32))); r.iconphoto(True, r._ico)
-        except Exception:
-            pass
+    def build(r):
+        r.resizable(False, False)
         nb = ttk.Notebook(r); nb.pack(padx=10, pady=(10, 0))
         gen = ttk.Frame(nb, padding=14); nb.add(gen, text=tr("General"))
+        keys = ttk.Frame(nb, padding=14); nb.add(keys, text=tr("Shortcuts"))
         mod = ttk.Frame(nb, padding=14); nb.add(mod, text=tr("Modes & Smart"))
         ico = ttk.Frame(nb, padding=14); nb.add(ico, text=tr("Icons"))
         hk = tk.StringVar(value=cfg["hotkey"]); sm = tk.StringVar(value=cfg["start_mode"])
@@ -545,9 +537,9 @@ def options_dialog(*_):
         si = tk.BooleanVar(value=cfg["show_indicator"]); cu = tk.BooleanVar(value=cfg["check_updates"])
         rp = tk.BooleanVar(value=cfg["remember_per_app"]); sp = tk.BooleanVar(value=cfg["show_splash"]); mn = tk.BooleanVar(value=cfg["meanings"]); ck = tk.StringVar(value=cfg["clip_hotkey"])
         # ---- General
-        ttk.Label(gen, text=tr("Switch-mode shortcut (cycles through the enabled modes):")).grid(row=0, column=0, columnspan=2, sticky="w")
-        e = ttk.Entry(gen, textvariable=hk, width=28, state="readonly"); e.grid(row=1, column=0, sticky="w", pady=4)
-        ttk.Label(gen, text=tr("click, then press the new combination"), foreground="gray").grid(row=1, column=1, padx=8)
+        ttk.Label(keys, text=tr("Switch-mode shortcut (cycles through the enabled modes):")).grid(row=0, column=0, columnspan=2, sticky="w")
+        e = ttk.Entry(keys, textvariable=hk, width=28, state="readonly"); e.grid(row=1, column=0, sticky="w", pady=4)
+        ttk.Label(keys, text=tr("click, then press the new combination"), foreground="gray").grid(row=1, column=1, padx=8)
         def cap(ev):
             ks = ev.keysym.lower()
             if ks in ("control_l", "control_r", "shift_l", "shift_r", "alt_l", "alt_r", "win_l", "win_r"): return "break"
@@ -565,17 +557,17 @@ def options_dialog(*_):
         ttk.Entry(gen, textvariable=lf, width=16).grid(row=3, column=1, sticky="w", pady=(10, 0))
         ttk.Checkbutton(gen, text=tr("Start with Windows"), variable=au).grid(row=4, column=0, sticky="w", pady=(10, 0))
         ttk.Label(gen, text="Custom legacy map: %s" % LEGACY_FILE, foreground="gray").grid(row=5, column=0, columnspan=2, sticky="w", pady=(10, 0))
-        ttk.Label(gen, text=tr("Convert clipboard to legacy (shortcut):")).grid(row=6, column=0, sticky="w", pady=(10, 0))
-        e2h = ttk.Entry(gen, textvariable=ck, width=16, state="readonly"); e2h.grid(row=6, column=1, sticky="w", pady=(10, 0))
+        ttk.Label(keys, text=tr("Convert clipboard to legacy (shortcut):")).grid(row=6, column=0, sticky="w", pady=(10, 0))
+        e2h = ttk.Entry(keys, textvariable=ck, width=16, state="readonly"); e2h.grid(row=6, column=1, sticky="w", pady=(10, 0))
         e2h.bind("<KeyPress>", cap)
         ttk.Checkbutton(gen, text=tr("Show the mode badge next to the text cursor"), variable=si).grid(row=7, column=0, columnspan=2, sticky="w", pady=(10, 0))
         ttk.Checkbutton(gen, text=tr("Remember the mode for each program"), variable=rp).grid(row=8, column=0, columnspan=2, sticky="w")
         ttk.Checkbutton(gen, text=tr("Check for updates automatically (at start and daily)"), variable=cu).grid(row=9, column=0, columnspan=2, sticky="w")
-        ttk.Label(gen, text=tr("Convert clipboard back to Unicode:")).grid(row=10, column=0, sticky="w", pady=(10, 0))
-        e3h = ttk.Entry(gen, textvariable=cb2, width=16, state="readonly"); e3h.grid(row=10, column=1, sticky="w", pady=(10, 0))
+        ttk.Label(keys, text=tr("Convert clipboard back to Unicode:")).grid(row=10, column=0, sticky="w", pady=(10, 0))
+        e3h = ttk.Entry(keys, textvariable=cb2, width=16, state="readonly"); e3h.grid(row=10, column=1, sticky="w", pady=(10, 0))
         e3h.bind("<KeyPress>", cap)
-        ttk.Label(gen, text=tr("Fix the last word (shortcut):")).grid(row=11, column=0, sticky="w", pady=(10, 0))
-        e4h = ttk.Entry(gen, textvariable=fx, width=16, state="readonly"); e4h.grid(row=11, column=1, sticky="w", pady=(10, 0))
+        ttk.Label(keys, text=tr("Fix the last word (shortcut):")).grid(row=11, column=0, sticky="w", pady=(10, 0))
+        e4h = ttk.Entry(keys, textvariable=fx, width=16, state="readonly"); e4h.grid(row=11, column=1, sticky="w", pady=(10, 0))
         e4h.bind("<KeyPress>", cap)
         ttk.Checkbutton(gen, text=tr("Suggest words while typing (learns your words, stored only on this PC)"), variable=sg).grid(row=12, column=0, columnspan=2, sticky="w", pady=(10, 0))
         ttk.Checkbutton(gen, text=tr("Show key hints for beginners"), variable=kh).grid(row=13, column=0, columnspan=2, sticky="w")
@@ -640,7 +632,7 @@ def options_dialog(*_):
                 try: custom = Image.open(p).convert("RGBA").resize((32, 32), Image.LANCZOS)
                 except Exception: pass
             img = custom or icons.default_icon(kind, 32)
-            previews[kind] = ImageTk.PhotoImage(img)
+            previews[kind] = ImageTk.PhotoImage(img, master=r)
             plabels[kind].configure(image=previews[kind])
         plabels = {}
         for n, kind in enumerate(["main"] + MODES):
@@ -680,8 +672,7 @@ def options_dialog(*_):
         b = ttk.Frame(r); b.pack(pady=10, anchor="e", padx=12)
         ttk.Button(b, text=tr("Save"), command=ok).pack(side="left", padx=4)
         ttk.Button(b, text=tr("Cancel"), command=r.destroy).pack(side="left")
-        r.mainloop(); dlg_open = False
-    threading.Thread(target=run, daemon=True).start()
+    helpdlg._window("options", "Akuru – " + tr("Options...").rstrip("."), build, main_image)
 
 def set_autostart(on):
     import winreg
@@ -764,6 +755,7 @@ def mk(m):
 
 def main():
     global icon
+    os.makedirs(CFG_DIR, exist_ok=True)
     mutex = kernel32.CreateMutexW(None, False, "AkuruSingleton")
     if ctypes.get_last_error() == 183: return
     if cfg["show_splash"]:

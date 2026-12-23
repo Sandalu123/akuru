@@ -1,6 +1,16 @@
-"""Small always-on-top windows that never take focus (mode badge, suggestion list, key hints).
-One Tk thread owns them all; other threads talk to it with post()."""
-import ctypes, ctypes.wintypes as wt, queue, threading
+"""The single UI thread. Every Tk window (dialogs and pop-ups) is created here: Tk objects must not be shared
+between threads, and variables and images attach to the first Tk root. Other threads talk to it with post()."""
+import ctypes, ctypes.wintypes as wt, queue, threading, time, traceback
+
+log_path = None     # set by the app; errors on the UI thread are written here
+
+def log_error(*_):
+    if log_path:
+        try:
+            with open(log_path, "a", encoding="utf-8") as f:
+                f.write(time.strftime("%Y-%m-%d %H:%M:%S\n") + traceback.format_exc() + "\n")
+        except OSError:
+            pass
 
 user32 = ctypes.WinDLL("user32")
 user32.GetForegroundWindow.restype = wt.HWND
@@ -47,12 +57,13 @@ def post(fn):
 def _run():
     import tkinter as tk
     root = tk.Tk(); root.withdraw()
+    root.report_callback_exception = log_error
     def pump():
         try:
             while True:
                 try: _q.get_nowait()(root)
                 except queue.Empty: raise
-                except Exception: pass
+                except Exception: log_error()
         except queue.Empty:
             pass
         root.after(30, pump)

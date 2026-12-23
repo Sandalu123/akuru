@@ -20,16 +20,24 @@ def is_dark():
 def colors():
     return DARK if is_dark() else LIGHT
 
+_light_theme = None
+
 def apply(root):
-    """Call right after creating a Tk root, before adding widgets."""
+    """Call right after creating a window, before adding widgets. All windows share one Tk, so switching
+    back to light has to undo the dark settings."""
+    global _light_theme
+    s = ttk.Style(root)
+    if _light_theme is None:
+        _light_theme = s.theme_use()
     if not is_dark():
+        root.option_clear()
+        s.theme_use(_light_theme)
         return
     c = DARK
     root.configure(bg=c["bg"])
     for pattern, value in (("*Background", c["bg"]), ("*Foreground", c["fg"]), ("*Text.background", c["field"]),
                            ("*Text.insertBackground", c["fg"]), ("*TCombobox*Listbox.background", c["field"])):
         root.option_add(pattern, value)
-    s = ttk.Style(root)
     s.theme_use("clam")
     s.configure(".", background=c["bg"], foreground=c["fg"], fieldbackground=c["field"], bordercolor=c["button"],
                 lightcolor=c["bg"], darkcolor=c["bg"], troughcolor=c["field"], insertcolor=c["fg"])

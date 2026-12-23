@@ -26,6 +26,8 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           python tools/test_files.py
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python tools/test_ui.py
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - name: Build exe
         run: |
           python tools/make_icon.py

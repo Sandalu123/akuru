@@ -16,3 +16,4 @@ jobs:
       - run: python tools/test_app.py
       - run: python tools/test_reverse.py
       - run: python tools/test_files.py
+      - run: python tools/test_ui.py
