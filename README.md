@@ -24,7 +24,8 @@ Akuru is a lightweight Windows tray app for typing Sinhala anywhere. Type phonet
 - **Mode badge** - a small U / L / S / EN tag appears by the text cursor, so you always know what will be typed.
 - **Clipboard conversion** - copy Unicode Sinhala, press `Ctrl+Alt+V`, paste it as legacy font text (`Ctrl+Alt+U` goes back).
 - **Per-program memory** - optionally restore the mode you last used in each program.
-- **Update notices** - Akuru asks GitHub for the latest release at startup (turn it off in Options; nothing about you is sent).
+- **Updates** - Akuru checks GitHub at startup and once a day (turn it off in Options; nothing about you is sent) and
+  installs a new version from **Update now** in the tray menu.
 - **Word suggestions** (optional) - pick the whole word with `Tab`; Akuru learns the words you use, on your PC only.
 - **Fix the last word** - `Ctrl+Alt+Z` flips it between Unicode, legacy and the English letters you typed.
 - **Key hints** (optional) - beginners see which vowel keys make which letters as they type.
@@ -129,6 +130,12 @@ Turn them on from the tray menu or Options. In the list, `Tab` takes the first w
 and `Esc` closes it. The starter list is small; it improves as you type. Learned words are saved in
 `%APPDATA%\Akuru\words.json` and **Forget learned words** deletes them. Nothing is uploaded.
 Some apps do not report the cursor position; the list then appears at the lower right of the window.
+
+## Updates
+When a newer release exists you get a notification and **Update now** appears in the tray menu. It downloads the
+installer from this repository, checks its SHA-256, closes Akuru and opens the installer. A portable copy opens the
+download page instead. **Check for updates** checks at once. Untick **Check for updates automatically** in Options
+to stop the startup and daily checks.
 
 ## Converter
 Tray menu -> **Converter (Unicode / Legacy)...**. Choose a direction, then paste text or use **Convert files...** /

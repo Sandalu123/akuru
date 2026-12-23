@@ -7,6 +7,14 @@ Add entries under **Unreleased** as you work. `python tools/bump_version.py <pat
 
 ## [Unreleased]
 
+## [1.7.0] - 2026-12-23
+
+### Added
+- **Update now** in the tray menu when a newer version exists: downloads the installer, checks it against the SHA-256 GitHub publishes, then runs it. The portable exe opens the download page instead.
+
+### Changed
+- The automatic update check now runs once a day as well as at startup.
+
 ## [1.6.0] - 2026-12-23
 
 ### Added

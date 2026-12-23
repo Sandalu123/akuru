@@ -249,17 +249,57 @@ def notify(message, title="Akuru"):
         try: icon.notify(message, title)
         except Exception: pass
 
+CHECK_EVERY = 24 * 3600
+new_release = None      # set when GitHub has a newer version
+announced = ""
+updating = threading.Lock()
+
 def check_updates(manual=False):
+    global new_release, announced
     try:
-        tag = updates.latest_tag()
+        release = updates.latest()
     except Exception:
         if manual: notify("Could not reach GitHub to check for updates.")
         return
-    if updates.is_newer(tag, VERSION):
-        notify("Version %s is available. Choose 'Check for updates' in the tray menu to download it." % tag.lstrip("v"))
-        if manual: webbrowser.open(updates.PAGE)
-    elif manual:
-        notify("You have the latest version (%s)." % VERSION)
+    tag = release.get("tag_name", "")
+    if not updates.is_newer(tag, VERSION):
+        if manual: notify("You have the latest version (%s)." % VERSION)
+        return
+    new_release = release
+    if icon:
+        try: icon.update_menu()
+        except Exception: pass
+    if manual or tag != announced:      # the daily check mentions each version once
+        announced = tag
+        notify("Version %s is available. Choose 'Update now' in the tray menu." % tag.lstrip("v"))
+
+def update_now(*_):
+    """Download the installer, check it, start it and close Akuru so it can replace the files."""
+    if not new_release or not updating.acquire(blocking=False):
+        return
+    try:
+        asset = updates.installer_asset(new_release)
+        if not asset or not updates.is_installed():
+            webbrowser.open(updates.PAGE)       # portable copy, or nothing we can verify
+            return
+        notify("Downloading the update...")
+        updates.run_installer(updates.download(asset))
+    except Exception as ex:
+        notify("The update failed: %s" % ex)
+        webbrowser.open(updates.PAGE)
+        return
+    finally:
+        updating.release()
+    quit_app(icon)
+
+def update_watcher():
+    while True:
+        time.sleep(CHECK_EVERY)
+        try:
+            if cfg["check_updates"]:
+                check_updates()
+        except Exception:
+            pass
 
 def cycle():
     on = enabled()
@@ -521,7 +561,7 @@ def options_dialog(*_):
         e2h.bind("<KeyPress>", cap)
         ttk.Checkbutton(gen, text=tr("Show the mode badge next to the text cursor"), variable=si).grid(row=7, column=0, columnspan=2, sticky="w", pady=(10, 0))
         ttk.Checkbutton(gen, text=tr("Remember the mode for each program"), variable=rp).grid(row=8, column=0, columnspan=2, sticky="w")
-        ttk.Checkbutton(gen, text=tr("Check for updates when Akuru starts"), variable=cu).grid(row=9, column=0, columnspan=2, sticky="w")
+        ttk.Checkbutton(gen, text=tr("Check for updates automatically (at start and daily)"), variable=cu).grid(row=9, column=0, columnspan=2, sticky="w")
         ttk.Label(gen, text=tr("Convert clipboard back to Unicode:")).grid(row=10, column=0, sticky="w", pady=(10, 0))
         e3h = ttk.Entry(gen, textvariable=cb2, width=16, state="readonly"); e3h.grid(row=10, column=1, sticky="w", pady=(10, 0))
         e3h.bind("<KeyPress>", cap)
@@ -671,6 +711,7 @@ def main():
     if ctypes.get_last_error() == 183: return
     threading.Thread(target=hook_thread, daemon=True).start()
     threading.Thread(target=focus_watcher, daemon=True).start()
+    threading.Thread(target=update_watcher, daemon=True).start()
     menu = pystray.Menu(mk("unicode"), mk("legacy"), mk("smart"), mk("off"), pystray.Menu.SEPARATOR,
                         pystray.MenuItem(lambda _: tr("Word suggestions"), lambda *_: toggle("suggestions"), checked=lambda _: cfg["suggestions"]),
                         pystray.MenuItem(lambda _: tr("Key hints"), lambda *_: toggle("key_hints"), checked=lambda _: cfg["key_hints"]),
@@ -680,6 +721,9 @@ def main():
                         pystray.MenuItem(lambda _: tr("Tutorial"), show_tutorial),
                         pystray.MenuItem(lambda _: tr("Check for updates"), lambda *_: threading.Thread(
                             target=check_updates, args=(True,), daemon=True).start()),
+                        pystray.MenuItem(lambda _: "%s (%s)" % (tr("Update now"), (new_release or {}).get("tag_name", "").lstrip("v")),
+                                         lambda *_: threading.Thread(target=update_now, daemon=True).start(),
+                                         visible=lambda _: new_release is not None),
                         pystray.MenuItem(lambda _: tr("About"), show_about),
                         pystray.MenuItem(lambda _: tr("Exit"), quit_app))
     icon = pystray.Icon(APP, make_image(cfg["mode"]), "Akuru – " + tr(LABEL[cfg["mode"]]), menu)

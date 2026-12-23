@@ -1,7 +1,7 @@
 # Roadmap
 
 Planned features, grouped into releases. Versions follow [Semantic Versioning](https://semver.org/):
-new features bump the minor number, fixes bump the patch number. Current release: **1.6.0**.
+new features bump the minor number, fixes bump the patch number. Current release: **1.7.0**.
 Update this file as items ship, and record what shipped in [CHANGELOG.md](CHANGELOG.md).
 
 Effort: S = a day or less, M = a few days, L = a week or more.
@@ -43,6 +43,9 @@ Effort: S = a day or less, M = a few days, L = a week or more.
 | winget manifest | S | Publish to the Windows Package Manager on each release |
 | *Not done:* submit to winget | S | Manual pull request to microsoft/winget-pkgs |
 | *Not done:* Chocolatey / Microsoft Store packages | M | Need publisher accounts |
+
+## v1.7.0 - Updates (shipped)
+Daily update check and one-click **Update now**.
 
 ## Ideas not yet scheduled
 - Tamil phonetic layout

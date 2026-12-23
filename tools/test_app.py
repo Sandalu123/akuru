@@ -114,5 +114,35 @@ import make_winget
 files_ = make_winget.manifests("9.9.9", "AB")
 check("winget url", "v9.9.9/Akuru-Setup-9.9.9.exe" in files_["Sandalu123.Akuru.installer.yaml"], True)
 
+import hashlib, io
+data = b"installer bytes"
+def release(digest, url=updates.DOWNLOADS + "v9.0.0/Akuru-Setup-9.0.0.exe"):
+    return {"tag_name": "v9.0.0", "assets": [{"name": "Akuru-Setup-9.0.0.exe", "browser_download_url": url, "digest": digest}]}
+good = "sha256:" + hashlib.sha256(data).hexdigest()
+check("asset without checksum", updates.installer_asset(release(None)), None)
+check("asset from elsewhere", updates.installer_asset(release(good, "https://example.com/x.exe")), None)
+updates._open = lambda url, timeout: io.BytesIO(data)
+check("download verified", open(updates.download(updates.installer_asset(release(good))), "rb").read(), data)
+try:
+    updates.download(updates.installer_asset(release("sha256:" + "0" * 64)))
+    check("bad checksum refused", "accepted", "refused")
+except ValueError:
+    pass
+check("source run is not installed", updates.is_installed(), False)
+
+opened, ran, quit_ = [], [], []
+app.notify = lambda *a: None
+app.webbrowser.open = opened.append
+updates.run_installer = ran.append
+app.quit_app = quit_.append
+updates.latest = lambda: release(good)
+app.check_updates()
+check("update found", app.new_release["tag_name"], "v9.0.0")
+app.update_now()
+check("portable copy opens page", (opened, ran), ([updates.PAGE], []))
+updates.is_installed = lambda: True
+app.update_now()
+check("installed copy runs installer and quits", (len(ran), len(quit_)), (1, 1))
+
 print("app tests:", "OK" if not fails else "%d failed" % fails)
 sys.exit(1 if fails else 0)
