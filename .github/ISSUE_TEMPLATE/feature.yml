@@ -1,0 +1,14 @@
+name: Feature request / යෝජනාවක්
+description: An idea that would make Akuru more useful
+labels: [enhancement]
+body:
+  - type: textarea
+    attributes:
+      label: What would you like to do? / ඔබට අවශ්‍ය කුමක්ද?
+      description: Describe the task, not only the feature. You can write in Sinhala or English.
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: Who would use it?
+      placeholder: Designer, teacher, typist...

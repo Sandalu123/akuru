@@ -1,0 +1,34 @@
+name: Bug report / දෝෂයක්
+description: Something types or converts wrongly, or does not work
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: You can write in Sinhala or English. සිංහලෙන් හෝ ඉංග්‍රීසියෙන් ලිවිය හැක. Do not paste private text.
+  - type: textarea
+    attributes:
+      label: What happened? / මොකද වුණේ?
+      description: What you typed or converted, what you got, and what you expected.
+      placeholder: |
+        Typed:
+        Got:
+        Expected:
+    validations:
+      required: true
+  - type: dropdown
+    attributes:
+      label: Mode / ක්‍රමය
+      options: [Sinhala Unicode, Sinhala Legacy font, Smart, Converter, Other]
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: Program you were typing in
+      placeholder: Word 365, CorelDRAW 2024, Chrome...
+  - type: input
+    attributes:
+      label: Akuru version and Windows version
+      description: The Akuru version is shown in the tray menu under About.
+      placeholder: Akuru 1.6.0, Windows 11
+    validations:
+      required: true

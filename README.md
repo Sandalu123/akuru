@@ -5,6 +5,8 @@
 Akuru is a lightweight Windows tray app for typing Sinhala anywhere. Type phonetically in English letters
 (`ammaa` -> අම්මා) using the Helakuru key map, and Akuru writes the Sinhala as you go, in any application.
 
+**[Download the latest version](https://github.com/Sandalu123/akuru/releases/latest)** · [සිංහලෙන් කියවන්න](#sinhala)
+
 - **One typing style, two outputs** - learn the Singlish (phonetic) pattern once and use it for both
   **Sinhala Unicode** and **legacy FM fonts** (Abhaya / Malithi family). The same keys, `ammaa`, give
   real Unicode in one mode and the matching legacy glyph codes in the other.
@@ -41,8 +43,27 @@ Akuru is a lightweight Windows tray app for typing Sinhala anywhere. Type phonet
 |---|
 | ![Tutorial](docs/screenshots/tutorial-dark-sinhala.png) |
 
+<a id="sinhala"></a>
+## සිංහලෙන්
+
+Akuru යනු Windows වල ඕනෑම මෘදුකාංගයක සිංහල ටයිප් කිරීමට නොමිලේ ලැබෙන, විවෘත මූලාශ්‍ර (open source) මෙවලමකි.
+
+- **එකම Singlish ක්‍රමයෙන් Unicode සහ Legacy (FM) අකුරු දෙකම** - `ammaa` ටයිප් කළ විට "අම්මා".
+- **ස්මාර්ට් ක්‍රමය** - Word හි Unicode, CorelDRAW හි Legacy, අනෙක් තැන්වල ඉංග්‍රීසි.
+- **පරිවර්තකය** - Unicode සහ Legacy අතර දෙපැත්තටම; `.txt` සහ `.docx` ගොනු ද ඇතුළුව.
+
+**ආරම්භ කිරීමට:** [නවතම සංස්කරණය](https://github.com/Sandalu123/akuru/releases/latest) වෙතින් `Akuru-Setup-X.Y.Z.exe` බාගත කර ධාවනය කරන්න.
+taskbar එකේ දකුණු පස ඇති අයිකනය මත දකුණු ක්ලික් කර ක්‍රමයක් තෝරන්න. `Ctrl+Alt+Space` මගින් ක්‍රම මාරු කළ හැක.
+
+ගැටලුවක් හෝ යෝජනාවක් ඇත්නම් [Issues](https://github.com/Sandalu123/akuru/issues) හි සිංහලෙන් හෝ ඉංග්‍රීසියෙන් ලියන්න.
+
 ## Install
 Download `Akuru-Setup-X.Y.Z.exe` from the [Releases](../../releases) page and run it (no admin rights needed).
+**"Windows protected your PC"?** The installer is not code-signed yet, so Windows SmartScreen may warn you. If you
+downloaded it from this repository's Releases page, choose **More info** -> **Run anyway**. Akuru reads your
+keystrokes in order to turn them into Sinhala. It saves nothing you type, except the Sinhala words it learns on your
+PC if you turn word suggestions on. The source is all here for you to check.
+
 Tick **Start with Windows** if you want it to launch at login. A portable `Akuru.exe` is attached to each release too.
 
 **Portable mode:** create an empty file named `portable` next to `Akuru.exe` (in a folder you can write to); settings

@@ -1,0 +1,15 @@
+name: Legacy font support / අකුරු සහාය
+description: Ask for another legacy font family (Kaputa, DL, ...)
+labels: [font]
+body:
+  - type: input
+    attributes:
+      label: Font name
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Sample text
+      description: A few lines typed in this font (the raw characters) and the same lines in Sinhala Unicode. Do not attach font files; most are not ours to share.
+    validations:
+      required: true
