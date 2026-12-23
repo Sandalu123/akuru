@@ -1,7 +1,21 @@
+<p align="center"><img src="assets/icons/main.png" width="96" alt="Akuru logo"></p>
+
 # Akuru
 
-Windows tray app that types Sinhala in any application using the Helakuru phonetic key map
-(`ammaa` -> අම්මා).
+Akuru is a lightweight Windows tray app for typing Sinhala anywhere. Type phonetically in English letters
+(`ammaa` -> අම්මා) using the Helakuru key map, and Akuru writes the Sinhala as you go, in any application.
+
+- **Unicode and legacy fonts** - real Sinhala Unicode, or FM Abhaya / Malithi-family legacy glyph codes.
+- **Smart mode** - per-program rules, e.g. Unicode in Word, legacy in CorelDRAW, plain English elsewhere.
+- **Unicode -> Legacy converter** - convert whole documents, with English words wrapped for easy restyling.
+- **Quick switching** - tray menu or a global shortcut; icons are customizable per mode.
+
+## Install
+Download `Akuru-Setup-X.Y.Z.exe` from the [Releases](../../releases) page and run it (no admin rights needed).
+Tick **Start with Windows** if you want it to launch at login. A portable `Akuru.exe` is attached to each release too.
+
+## Usage
+Akuru runs in the system tray. Right-click the icon to switch mode, open **Help (key map)**, **Options** or **About**.
 
 ## Modes
 - **Sinhala Unicode** - real-time phonetic -> Unicode.
